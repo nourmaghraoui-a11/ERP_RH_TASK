@@ -1,0 +1,34 @@
+# Maven
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+.factorypath
+.apt_generated/
+.springBeans
+.sts4-cache/
+nbproject/
+
+# Système
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Secrets et configuration locale (NE JAMAIS COMMITER)
+.env
+application-local.properties
+application-local.yml
+*.pem
+*.key
+
+# Données locales de la base (si docker-compose avec dossier local)
+pgdata/

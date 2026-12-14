@@ -1,0 +1,5 @@
+# Copiez ce fichier en "application-local.properties" (il est ignoré par Git)
+# et mettez vos valeurs personnelles.
+spring.datasource.url=jdbc:postgresql://localhost:5432/erp_rh
+spring.datasource.username=erp
+spring.datasource.password=changez-moi

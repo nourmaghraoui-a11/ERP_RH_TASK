@@ -1,0 +1,16 @@
+# Lance PostgreSQL en local : docker compose up -d
+services:
+  db:
+    image: postgres:16
+    container_name: erp-rh-db
+    environment:
+      POSTGRES_DB: erp_rh
+      POSTGRES_USER: erp
+      POSTGRES_PASSWORD: erp
+    ports:
+      - "5432:5432"
+    volumes:
+      - erp_rh_data:/var/lib/postgresql/data
+
+volumes:
+  erp_rh_data:
