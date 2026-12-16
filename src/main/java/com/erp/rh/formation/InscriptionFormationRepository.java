@@ -9,4 +9,5 @@ public interface InscriptionFormationRepository extends JpaRepository<Inscriptio
     List<InscriptionFormation> findByEmployeId(Long employeId);
     boolean existsByFormationIdAndEmployeId(Long formationId, Long employeId);
     long countByFormationIdAndStatutNot(Long formationId, StatutInscription statut);
+    long countByStatut(StatutInscription statut);
 }
