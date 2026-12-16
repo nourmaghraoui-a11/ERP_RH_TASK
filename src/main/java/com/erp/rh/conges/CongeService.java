@@ -1,0 +1,82 @@
+package com.erp.rh.conges;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+@Transactional
+public class CongeService {
+
+    private final DemandeCongeRepository repository;
+
+    public CongeService(DemandeCongeRepository repository) {
+        this.repository = repository;
+    }
+
+    public DemandeConge demander(DemandeCongeRequest req) {
+        if (req.dateFin().isBefore(req.dateDebut())) {
+            throw new CongeException("La date de fin doit être après la date de début.");
+        }
+
+        List<DemandeConge> chevauchements = repository
+                .findByEmployeIdAndStatutAndDateDebutLessThanEqualAndDateFinGreaterThanEqual(
+                        req.employeId(), StatutConge.APPROUVE, req.dateFin(), req.dateDebut());
+        if (!chevauchements.isEmpty()) {
+            throw new CongeException("Un congé approuvé existe déjà sur cette période.");
+        }
+
+        DemandeConge demande = new DemandeConge();
+        demande.setEmployeId(req.employeId());
+        demande.setTypeConge(req.typeConge());
+        demande.setDateDebut(req.dateDebut());
+        demande.setDateFin(req.dateFin());
+        demande.setMotif(req.motif());
+        return repository.save(demande);
+    }
+
+    @Transactional(readOnly = true)
+    public List<DemandeConge> lister(Long employeId, StatutConge statut) {
+        if (employeId != null) {
+            return repository.findByEmployeId(employeId);
+        }
+        if (statut != null) {
+            return repository.findByStatut(statut);
+        }
+        return repository.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public DemandeConge trouver(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new CongeException("Demande de congé introuvable : " + id));
+    }
+
+    public DemandeConge approuver(Long id, String commentaire) {
+        return decider(id, StatutConge.APPROUVE, commentaire);
+    }
+
+    public DemandeConge refuser(Long id, String commentaire) {
+        return decider(id, StatutConge.REFUSE, commentaire);
+    }
+
+    public DemandeConge annuler(Long id) {
+        DemandeConge demande = trouver(id);
+        if (demande.getStatut() == StatutConge.REFUSE || demande.getStatut() == StatutConge.ANNULE) {
+            throw new CongeException("Cette demande ne peut plus être annulée.");
+        }
+        demande.setStatut(StatutConge.ANNULE);
+        return demande;
+    }
+
+    private DemandeConge decider(Long id, StatutConge nouveauStatut, String commentaire) {
+        DemandeConge demande = trouver(id);
+        if (demande.getStatut() != StatutConge.EN_ATTENTE) {
+            throw new CongeException("Seule une demande EN_ATTENTE peut être traitée.");
+        }
+        demande.setStatut(nouveauStatut);
+        demande.setCommentaireManager(commentaire);
+        return demande;
+    }
+}
