@@ -11,6 +11,8 @@ public interface DemandeCongeRepository extends JpaRepository<DemandeConge, Long
 
     List<DemandeConge> findByStatut(StatutConge statut);
 
+    List<DemandeConge> findByEmployeIdAndStatut(Long employeId, StatutConge statut);
+
     // Cherche les congés approuvés qui chevauchent la période demandée
     List<DemandeConge> findByEmployeIdAndStatutAndDateDebutLessThanEqualAndDateFinGreaterThanEqual(
             Long employeId, StatutConge statut, LocalDate fin, LocalDate debut);

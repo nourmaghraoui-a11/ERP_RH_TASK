@@ -38,6 +38,9 @@ public class CongeService {
 
     @Transactional(readOnly = true)
     public List<DemandeConge> lister(Long employeId, StatutConge statut) {
+        if (employeId != null && statut != null) {
+            return repository.findByEmployeIdAndStatut(employeId, statut);
+        }
         if (employeId != null) {
             return repository.findByEmployeId(employeId);
         }
