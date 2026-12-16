@@ -35,13 +35,13 @@ public class DossierService {
     @Transactional(readOnly = true)
     public DossierEmploye trouver(Long id) {
         return dossierRepo.findById(id)
-                .orElseThrow(() -> new DossierException("Dossier introuvable : " + id));
+                .orElseThrow(() -> new DossierIntrouvableException("Dossier introuvable : " + id));
     }
 
     @Transactional(readOnly = true)
     public DossierEmploye trouverParEmploye(Long employeId) {
         return dossierRepo.findByEmployeId(employeId)
-                .orElseThrow(() -> new DossierException("Aucun dossier pour l'employé " + employeId));
+                .orElseThrow(() -> new DossierIntrouvableException("Aucun dossier pour l'employé " + employeId));
     }
 
     public DossierEmploye modifier(Long id, DossierRequest req) {
@@ -71,7 +71,7 @@ public class DossierService {
 
     public void supprimerDocument(Long dossierId, Long documentId) {
         DocumentEmploye doc = documentRepo.findById(documentId)
-                .orElseThrow(() -> new DossierException("Document introuvable : " + documentId));
+                .orElseThrow(() -> new DossierIntrouvableException("Document introuvable : " + documentId));
         if (!doc.getDossierId().equals(dossierId)) {
             throw new DossierException("Ce document n'appartient pas à ce dossier.");
         }

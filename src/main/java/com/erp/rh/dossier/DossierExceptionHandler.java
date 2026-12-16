@@ -14,4 +14,8 @@ public class DossierExceptionHandler {
     public ResponseEntity<Map<String, String>> handle(DossierException e) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("erreur", e.getMessage()));
     }
+    @ExceptionHandler(DossierIntrouvableException.class)
+    public ResponseEntity<Map<String, String>> introuvable(DossierIntrouvableException e) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("erreur", e.getMessage()));
+    }
 }
