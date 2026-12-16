@@ -49,4 +49,9 @@ public class CongeController {
     public DemandeConge annuler(@PathVariable Long id) {
         return service.annuler(id);
     }
+    @GetMapping("/solde/{employeId}")
+    public SoldeCongeResponse solde(@PathVariable Long employeId,
+                                    @RequestParam(defaultValue = "#{T(java.time.Year).now().getValue()}") int annee) {
+        return service.solde(employeId, annee);
+    }
 }
