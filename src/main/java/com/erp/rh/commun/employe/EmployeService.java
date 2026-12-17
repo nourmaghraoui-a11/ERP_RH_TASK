@@ -3,6 +3,7 @@ package com.erp.rh.commun.employe;
 import com.erp.rh.commun.exception.BusinessException;
 import com.erp.rh.commun.exception.ConflictException;
 import com.erp.rh.commun.exception.ResourceNotFoundException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,9 +15,11 @@ import java.util.UUID;
 public class EmployeService {
 
     private final EmployeRepository repository;
+    private final PasswordEncoder passwordEncoder;
 
-    public EmployeService(EmployeRepository repository) {
+    public EmployeService(EmployeRepository repository, PasswordEncoder passwordEncoder) {
         this.repository = repository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     public Employe creer(EmployeRequest req) {
@@ -118,6 +121,9 @@ public class EmployeService {
         }
         if (r.statut() != null) {
             e.setStatut(r.statut());
+        }
+        if (r.motDePasse() != null && !r.motDePasse().isBlank()) {
+            e.setMotDePasseHash(passwordEncoder.encode(r.motDePasse()));
         }
     }
 }

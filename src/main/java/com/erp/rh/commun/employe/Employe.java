@@ -1,5 +1,6 @@
 package com.erp.rh.commun.employe;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.time.LocalDate;
 
@@ -49,6 +50,10 @@ public class Employe {
     @Column(name = "date_creation", nullable = false)
     private LocalDate dateCreation = LocalDate.now();
 
+    @JsonIgnore
+    @Column(name = "mot_de_passe_hash", length = 100)
+    private String motDePasseHash;
+
     public Long getId() { return id; }
     public String getMatricule() { return matricule; }
     public void setMatricule(String matricule) { this.matricule = matricule; }
@@ -74,4 +79,6 @@ public class Employe {
     public void setStatut(StatutEmploye statut) { this.statut = statut; }
     public LocalDate getDateCreation() { return dateCreation; }
     public void setDateCreation(LocalDate dateCreation) { this.dateCreation = dateCreation; }
+    public String getMotDePasseHash() { return motDePasseHash; }
+    public void setMotDePasseHash(String motDePasseHash) { this.motDePasseHash = motDePasseHash; }
 }
