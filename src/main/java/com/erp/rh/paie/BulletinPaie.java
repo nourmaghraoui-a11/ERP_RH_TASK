@@ -76,15 +76,6 @@ public class BulletinPaie {
     @Column(name = "date_paiement")
     private LocalDate datePaiement;
 
-    @Column(name = "commentaire_correction", length = 500)
-    private String commentaireCorrection;
-
-    @Column(name = "decide_par_id")
-    private Long decideParId;
-
-    @Column(name = "date_decision")
-    private LocalDate dateDecision;
-
     public Long getId() { return id; }
     public Long getEmployeId() { return employeId; }
     public void setEmployeId(Long employeId) { this.employeId = employeId; }
@@ -128,10 +119,4 @@ public class BulletinPaie {
     public void setDateGeneration(LocalDate dateGeneration) { this.dateGeneration = dateGeneration; }
     public LocalDate getDatePaiement() { return datePaiement; }
     public void setDatePaiement(LocalDate datePaiement) { this.datePaiement = datePaiement; }
-    public String getCommentaireCorrection() { return commentaireCorrection; }
-    public void setCommentaireCorrection(String commentaireCorrection) { this.commentaireCorrection = commentaireCorrection; }
-    public Long getDecideParId() { return decideParId; }
-    public void setDecideParId(Long decideParId) { this.decideParId = decideParId; }
-    public LocalDate getDateDecision() { return dateDecision; }
-    public void setDateDecision(LocalDate dateDecision) { this.dateDecision = dateDecision; }
 }

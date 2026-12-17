@@ -11,7 +11,9 @@ import java.util.List;
  * Sert à vérifier le code projet d'une ligne de note de frais et à y imputer les coûts.
  */
 @Service
-public class GestionProjetSimulee implements GestionProjetClient {
+public class GestionProjetSimulee {
+
+    public record Projet(String code, String nom, boolean actif) {}
 
     private static final List<Projet> PROJETS = List.of(
             new Projet("PRJ-001", "Refonte du site web", true),

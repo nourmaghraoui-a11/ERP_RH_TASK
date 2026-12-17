@@ -7,7 +7,7 @@ import java.util.UUID;
 
 /** Fausse banque : reçoit les ordres de virement des salaires. */
 @Service
-public class BanqueSimulee implements BanqueClient {
+public class BanqueSimulee {
 
     private final JournalEchangeService journal;
 
