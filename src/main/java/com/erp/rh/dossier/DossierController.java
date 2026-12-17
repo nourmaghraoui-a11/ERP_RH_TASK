@@ -29,45 +29,45 @@ public class DossierController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('RH', 'DIRECTION')")
-    public DossierEmploye creer(@Valid @RequestBody DossierRequest req) {
-        return service.creer(req);
+    public DossierEmployeResponse creer(@Valid @RequestBody DossierRequest req) {
+        return DossierEmployeResponse.depuis(service.creer(req));
     }
 
     @GetMapping
     @PreAuthorize("hasAnyRole('RH', 'DIRECTION')")
-    public List<DossierEmploye> lister() {
-        return service.lister();
+    public List<DossierEmployeResponse> lister() {
+        return service.lister().stream().map(DossierEmployeResponse::depuis).toList();
     }
 
     @GetMapping("/{id}")
     @PreAuthorize("@accessControl.peutConsulterDossier(#id)")
-    public DossierEmploye trouver(@PathVariable Long id) {
-        return service.trouver(id);
+    public DossierEmployeResponse trouver(@PathVariable Long id) {
+        return DossierEmployeResponse.depuis(service.trouver(id));
     }
 
     @GetMapping("/employe/{employeId}")
     @PreAuthorize("@accessControl.estSoiMemeOuManagerOuRh(#employeId)")
-    public DossierEmploye trouverParEmploye(@PathVariable Long employeId) {
-        return service.trouverParEmploye(employeId);
+    public DossierEmployeResponse trouverParEmploye(@PathVariable Long employeId) {
+        return DossierEmployeResponse.depuis(service.trouverParEmploye(employeId));
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasAnyRole('RH', 'DIRECTION')")
-    public DossierEmploye modifier(@PathVariable Long id, @Valid @RequestBody DossierRequest req) {
-        return service.modifier(id, req);
+    public DossierEmployeResponse modifier(@PathVariable Long id, @Valid @RequestBody DossierRequest req) {
+        return DossierEmployeResponse.depuis(service.modifier(id, req));
     }
 
     @PostMapping("/{id}/documents")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('RH', 'DIRECTION')")
-    public DocumentEmploye ajouterDocument(@PathVariable Long id, @Valid @RequestBody DocumentRequest req) {
-        return service.ajouterDocument(id, req);
+    public DocumentEmployeResponse ajouterDocument(@PathVariable Long id, @Valid @RequestBody DocumentRequest req) {
+        return DocumentEmployeResponse.depuis(service.ajouterDocument(id, req));
     }
 
     @GetMapping("/{id}/documents")
     @PreAuthorize("@accessControl.peutConsulterDossier(#id)")
-    public List<DocumentEmploye> listerDocuments(@PathVariable Long id) {
-        return service.listerDocuments(id);
+    public List<DocumentEmployeResponse> listerDocuments(@PathVariable Long id) {
+        return service.listerDocuments(id).stream().map(DocumentEmployeResponse::depuis).toList();
     }
 
     @DeleteMapping("/{id}/documents/{documentId}")
@@ -97,7 +97,7 @@ public class DossierController {
         }
         if (currentUserService.hasAnyRole(RoleEmploye.MANAGER)) {
             return service.listerDemandes(employeId, statut).stream()
-                    .filter(r -> accessControl.estSoiMemeOuSubordonne(r.demande().getEmployeId()))
+                    .filter(r -> accessControl.estSoiMemeOuSubordonne(r.demande().employeId()))
                     .toList();
         }
         return service.listerDemandes(currentUserService.getCurrentEmployeId(), statut);

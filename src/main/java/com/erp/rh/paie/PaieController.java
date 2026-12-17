@@ -26,14 +26,14 @@ public class PaieController {
 
     @PutMapping("/profils")
     @PreAuthorize("hasAnyRole('RH', 'COMPTABILITE', 'DIRECTION')")
-    public ProfilSalarial definirProfil(@Valid @RequestBody ProfilSalarialRequest req) {
-        return service.definirProfil(req);
+    public ProfilSalarialResponse definirProfil(@Valid @RequestBody ProfilSalarialRequest req) {
+        return ProfilSalarialResponse.depuis(service.definirProfil(req));
     }
 
     @GetMapping("/profils/{employeId}")
     @PreAuthorize("hasAnyRole('RH', 'COMPTABILITE', 'DIRECTION') or @accessControl.estSoiMeme(#employeId)")
-    public ProfilSalarial trouverProfil(@PathVariable Long employeId) {
-        return service.trouverProfil(employeId);
+    public ProfilSalarialResponse trouverProfil(@PathVariable Long employeId) {
+        return ProfilSalarialResponse.depuis(service.trouverProfil(employeId));
     }
 
     // --- Bulletins

@@ -203,7 +203,7 @@ class RecrutementServiceTest {
 
         EmbaucheResponse response = service.embaucher(10L, req);
 
-        assertEquals(StatutCandidature.EMBAUCHEE, response.candidature().getStatut());
+        assertEquals(StatutCandidature.EMBAUCHEE, response.candidature().statut());
         assertEquals(StatutOffre.POURVUE, offre.getStatut());
         assertNotNull(response.employe());
         assertNotNull(response.dossier());

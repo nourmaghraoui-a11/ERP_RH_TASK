@@ -23,26 +23,28 @@ public class IntegrationController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('RH', 'DIRECTION')")
-    public ParcoursIntegration demarrer(@Valid @RequestBody ParcoursIntegrationRequest req) {
-        return service.demarrer(req);
+    public ParcoursIntegrationResponse demarrer(@Valid @RequestBody ParcoursIntegrationRequest req) {
+        return ParcoursIntegrationResponse.depuis(service.demarrer(req));
     }
 
     @GetMapping
     @PreAuthorize("hasAnyRole('RH', 'MANAGER', 'DIRECTION')")
-    public List<ParcoursIntegration> lister(@RequestParam(required = false) StatutIntegration statut) {
-        return service.listerParcours(statut);
+    public List<ParcoursIntegrationResponse> lister(@RequestParam(required = false) StatutIntegration statut) {
+        return service.listerParcours(statut).stream()
+                .map(ParcoursIntegrationResponse::depuis)
+                .toList();
     }
 
     @GetMapping("/{id}")
     @PreAuthorize("@accessControl.peutConsulterIntegration(#id)")
-    public ParcoursIntegration trouver(@PathVariable Long id) {
-        return service.trouver(id);
+    public ParcoursIntegrationResponse trouver(@PathVariable Long id) {
+        return ParcoursIntegrationResponse.depuis(service.trouver(id));
     }
 
     @GetMapping("/employe/{employeId}")
     @PreAuthorize("@accessControl.estSoiMemeOuManagerOuRh(#employeId)")
-    public ParcoursIntegration trouverParEmploye(@PathVariable Long employeId) {
-        return service.trouverParEmploye(employeId);
+    public ParcoursIntegrationResponse trouverParEmploye(@PathVariable Long employeId) {
+        return ParcoursIntegrationResponse.depuis(service.trouverParEmploye(employeId));
     }
 
     @GetMapping("/{id}/progression")
@@ -54,42 +56,45 @@ public class IntegrationController {
     @PostMapping("/{id}/taches")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('RH', 'MANAGER', 'DIRECTION')")
-    public TacheIntegration ajouterTache(@PathVariable Long id, @Valid @RequestBody TacheIntegrationRequest req) {
-        return service.ajouterTache(id, req);
+    public TacheIntegrationResponse ajouterTache(@PathVariable Long id, @Valid @RequestBody TacheIntegrationRequest req) {
+        return TacheIntegrationResponse.depuis(service.ajouterTache(id, req));
     }
 
     @GetMapping("/{id}/taches")
     @PreAuthorize("@accessControl.peutConsulterIntegration(#id)")
-    public List<TacheIntegration> listerTaches(@PathVariable Long id) {
-        return service.listerTaches(id);
+    public List<TacheIntegrationResponse> listerTaches(@PathVariable Long id) {
+        return service.listerTaches(id).stream()
+                .map(TacheIntegrationResponse::depuis)
+                .toList();
     }
 
     @PutMapping("/{id}/taches/{tacheId}/statut")
     @PreAuthorize("@accessControl.peutConsulterIntegration(#id)")
-    public TacheIntegration changerStatutTache(@PathVariable Long id,
-                                                 @PathVariable Long tacheId,
-                                                 @RequestParam StatutTache statut) {
-        return service.changerStatutTache(id, tacheId, statut);
+    public TacheIntegrationResponse changerStatutTache(@PathVariable Long id,
+                                                         @PathVariable Long tacheId,
+                                                         @RequestParam StatutTache statut) {
+        return TacheIntegrationResponse.depuis(service.changerStatutTache(id, tacheId, statut));
     }
 
     @PutMapping("/{id}/evaluer-essai")
     @PreAuthorize("hasAnyRole('MANAGER', 'DIRECTION') and @accessControl.peutEvaluerIntegration(#id)")
-    public ParcoursIntegration evaluerPeriodeEssai(@PathVariable Long id,
-                                                   @Valid @RequestBody EvaluationPeriodeEssaiRequest req) {
-        return service.evaluerPeriodeEssai(id, req, currentUserService.getCurrentEmployeId());
+    public ParcoursIntegrationResponse evaluerPeriodeEssai(@PathVariable Long id,
+                                                           @Valid @RequestBody EvaluationPeriodeEssaiRequest req) {
+        return ParcoursIntegrationResponse.depuis(
+                service.evaluerPeriodeEssai(id, req, currentUserService.getCurrentEmployeId()));
     }
 
     @PutMapping("/{id}/terminer")
     @PreAuthorize("hasAnyRole('RH', 'MANAGER', 'DIRECTION')")
-    public ParcoursIntegration terminer(@PathVariable Long id,
-                                        @RequestParam(required = false) String commentaire) {
-        return service.terminer(id, commentaire);
+    public ParcoursIntegrationResponse terminer(@PathVariable Long id,
+                                                @RequestParam(required = false) String commentaire) {
+        return ParcoursIntegrationResponse.depuis(service.terminer(id, commentaire));
     }
 
     @PutMapping("/{id}/annuler")
     @PreAuthorize("hasAnyRole('RH', 'DIRECTION')")
-    public ParcoursIntegration annuler(@PathVariable Long id,
-                                       @RequestParam(required = false) String commentaire) {
-        return service.annuler(id, commentaire);
+    public ParcoursIntegrationResponse annuler(@PathVariable Long id,
+                                               @RequestParam(required = false) String commentaire) {
+        return ParcoursIntegrationResponse.depuis(service.annuler(id, commentaire));
     }
 }

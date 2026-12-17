@@ -23,24 +23,24 @@ public class FormationController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('RH', 'DIRECTION')")
-    public Formation creer(@Valid @RequestBody FormationRequest req) {
-        return service.creer(req);
+    public FormationResponse creer(@Valid @RequestBody FormationRequest req) {
+        return FormationResponse.depuis(service.creer(req));
     }
 
     @GetMapping
-    public List<Formation> lister() {
-        return service.lister();
+    public List<FormationResponse> lister() {
+        return service.lister().stream().map(FormationResponse::depuis).toList();
     }
 
     @GetMapping("/{id}")
-    public Formation trouver(@PathVariable Long id) {
-        return service.trouver(id);
+    public FormationResponse trouver(@PathVariable Long id) {
+        return FormationResponse.depuis(service.trouver(id));
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasAnyRole('RH', 'DIRECTION')")
-    public Formation modifier(@PathVariable Long id, @Valid @RequestBody FormationRequest req) {
-        return service.modifier(id, req);
+    public FormationResponse modifier(@PathVariable Long id, @Valid @RequestBody FormationRequest req) {
+        return FormationResponse.depuis(service.modifier(id, req));
     }
 
     @DeleteMapping("/{id}")
@@ -52,63 +52,71 @@ public class FormationController {
 
     @PostMapping("/{id}/demandes")
     @ResponseStatus(HttpStatus.CREATED)
-    public InscriptionFormation demander(@PathVariable Long id,
-                                         @Valid @RequestBody(required = false) DemandeFormationRequest req) {
-        return service.demander(id, currentUserService.getCurrentEmployeId(), req == null ? null : req.motif());
+    public InscriptionFormationResponse demander(@PathVariable Long id,
+                                                 @Valid @RequestBody(required = false) DemandeFormationRequest req) {
+        return InscriptionFormationResponse.depuis(
+                service.demander(id, currentUserService.getCurrentEmployeId(), req == null ? null : req.motif()));
     }
 
     @PostMapping("/{id}/inscriptions")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("@accessControl.estSoiMeme(#req.employeId())")
-    public InscriptionFormation inscrire(@PathVariable Long id, @Valid @RequestBody InscriptionRequest req) {
-        return service.demander(id, currentUserService.getCurrentEmployeId(), null);
+    public InscriptionFormationResponse inscrire(@PathVariable Long id, @Valid @RequestBody InscriptionRequest req) {
+        return InscriptionFormationResponse.depuis(
+                service.demander(id, currentUserService.getCurrentEmployeId(), null));
     }
 
     @GetMapping("/{id}/inscriptions")
     @PreAuthorize("hasAnyRole('RH', 'DIRECTION')")
-    public List<InscriptionFormation> inscriptions(@PathVariable Long id) {
-        return service.inscriptionsDeFormation(id);
+    public List<InscriptionFormationResponse> inscriptions(@PathVariable Long id) {
+        return service.inscriptionsDeFormation(id).stream()
+                .map(InscriptionFormationResponse::depuis)
+                .toList();
     }
 
     @GetMapping("/employe/{employeId}/inscriptions")
     @PreAuthorize("@accessControl.estSoiMemeOuManagerOuRh(#employeId)")
-    public List<InscriptionFormation> inscriptionsDeEmploye(@PathVariable Long employeId) {
-        return service.inscriptionsDeEmploye(employeId);
+    public List<InscriptionFormationResponse> inscriptionsDeEmploye(@PathVariable Long employeId) {
+        return service.inscriptionsDeEmploye(employeId).stream()
+                .map(InscriptionFormationResponse::depuis)
+                .toList();
     }
 
     @PutMapping("/inscriptions/{inscriptionId}/valider-manager")
     @PreAuthorize("hasAnyRole('MANAGER', 'DIRECTION') and @accessControl.peutDeciderFormation(#inscriptionId)")
-    public InscriptionFormation validerParManager(@PathVariable Long inscriptionId,
-                                                  @Valid @RequestBody(required = false) DecisionFormationRequest req) {
-        return service.validerParManager(
+    public InscriptionFormationResponse validerParManager(@PathVariable Long inscriptionId,
+                                                          @Valid @RequestBody(required = false) DecisionFormationRequest req) {
+        return InscriptionFormationResponse.depuis(service.validerParManager(
                 inscriptionId,
                 currentUserService.getCurrentEmployeId(),
                 req == null ? null : req.commentaire()
-        );
+        ));
     }
 
     @PutMapping("/inscriptions/{inscriptionId}/refuser")
     @PreAuthorize("hasAnyRole('MANAGER', 'RH', 'DIRECTION') and @accessControl.peutRefuserFormation(#inscriptionId)")
-    public InscriptionFormation refuser(@PathVariable Long inscriptionId,
-                                        @Valid @RequestBody DecisionFormationRequest req) {
-        return service.refuser(inscriptionId, currentUserService.getCurrentEmployeId(), req.commentaire());
+    public InscriptionFormationResponse refuser(@PathVariable Long inscriptionId,
+                                                @Valid @RequestBody DecisionFormationRequest req) {
+        return InscriptionFormationResponse.depuis(
+                service.refuser(inscriptionId, currentUserService.getCurrentEmployeId(), req.commentaire()));
     }
 
     @PutMapping("/inscriptions/{inscriptionId}/inscrire")
     @PreAuthorize("hasAnyRole('RH', 'DIRECTION')")
-    public InscriptionFormation inscrireDefinitivement(@PathVariable Long inscriptionId) {
-        return service.inscrireApresBudget(inscriptionId, currentUserService.getCurrentEmployeId());
+    public InscriptionFormationResponse inscrireDefinitivement(@PathVariable Long inscriptionId) {
+        return InscriptionFormationResponse.depuis(
+                service.inscrireApresBudget(inscriptionId, currentUserService.getCurrentEmployeId()));
     }
 
     @PutMapping("/inscriptions/{inscriptionId}/terminer")
     @PreAuthorize("hasAnyRole('RH', 'DIRECTION')")
-    public InscriptionFormation terminer(@PathVariable Long inscriptionId) {
-        return service.terminer(inscriptionId);
+    public InscriptionFormationResponse terminer(@PathVariable Long inscriptionId) {
+        return InscriptionFormationResponse.depuis(service.terminer(inscriptionId));
     }
 
     @PutMapping("/inscriptions/{inscriptionId}/annuler")
     @PreAuthorize("@accessControl.peutAnnulerInscription(#inscriptionId)")
-    public InscriptionFormation annuler(@PathVariable Long inscriptionId) {
-        return service.annuler(inscriptionId);
+    public InscriptionFormationResponse annuler(@PathVariable Long inscriptionId) {
+        return InscriptionFormationResponse.depuis(service.annuler(inscriptionId));
     }
 }

@@ -35,17 +35,19 @@ public class FraisController {
 
     @GetMapping
     @PreAuthorize("#employeId == null or hasAnyRole('RH', 'DIRECTION', 'COMPTABILITE') or @accessControl.estSoiMemeOuSubordonne(#employeId)")
-    public List<NoteFrais> lister(@RequestParam(required = false) Long employeId,
-                                  @RequestParam(required = false) StatutNoteFrais statut) {
+    public List<NoteFraisResumeResponse> lister(@RequestParam(required = false) Long employeId,
+                                                @RequestParam(required = false) StatutNoteFrais statut) {
+        List<NoteFrais> notes;
         if (currentUserService.hasAnyRole(RoleEmploye.RH, RoleEmploye.DIRECTION, RoleEmploye.COMPTABILITE)) {
-            return service.lister(employeId, statut);
-        }
-        if (currentUserService.hasAnyRole(RoleEmploye.MANAGER)) {
-            return service.lister(employeId, statut).stream()
+            notes = service.lister(employeId, statut);
+        } else if (currentUserService.hasAnyRole(RoleEmploye.MANAGER)) {
+            notes = service.lister(employeId, statut).stream()
                     .filter(n -> accessControl.estSoiMemeOuSubordonne(n.getEmployeId()))
                     .toList();
+        } else {
+            notes = service.lister(currentUserService.getCurrentEmployeId(), statut);
         }
-        return service.lister(currentUserService.getCurrentEmployeId(), statut);
+        return notes.stream().map(NoteFraisResumeResponse::depuis).toList();
     }
 
     @GetMapping("/{id}")

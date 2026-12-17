@@ -2,6 +2,7 @@ package com.erp.rh.recrutement;
 
 import com.erp.rh.commun.employe.Employe;
 import com.erp.rh.commun.employe.EmployeRequest;
+import com.erp.rh.commun.employe.EmployeResponse;
 import com.erp.rh.commun.employe.EmployeService;
 import com.erp.rh.commun.employe.RoleEmploye;
 import com.erp.rh.commun.employe.StatutEmploye;
@@ -9,11 +10,13 @@ import com.erp.rh.commun.exception.BusinessException;
 import com.erp.rh.commun.exception.ConflictException;
 import com.erp.rh.commun.exception.ResourceNotFoundException;
 import com.erp.rh.dossier.DossierEmploye;
+import com.erp.rh.dossier.DossierEmployeResponse;
 import com.erp.rh.dossier.DossierRequest;
 import com.erp.rh.dossier.DossierService;
 import com.erp.rh.integration.IntegrationService;
 import com.erp.rh.integration.ParcoursIntegration;
 import com.erp.rh.integration.ParcoursIntegrationRequest;
+import com.erp.rh.integration.ParcoursIntegrationResponse;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -380,7 +383,12 @@ public class RecrutementService {
             offre.setDateCloture(LocalDate.now());
         }
 
-        return new EmbaucheResponse(candidature, employe, dossier, integration);
+        return new EmbaucheResponse(
+                CandidatureResponse.depuis(candidature),
+                EmployeResponse.depuis(employe),
+                DossierEmployeResponse.depuis(dossier),
+                integration == null ? null : ParcoursIntegrationResponse.depuis(integration)
+        );
     }
 
     private void validerFourchetteSalaire(OffreEmploiRequest req) {

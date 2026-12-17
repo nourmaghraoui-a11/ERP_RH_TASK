@@ -25,58 +25,61 @@ public class RecrutementController {
     @PostMapping("/offres")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('MANAGER', 'RH', 'DIRECTION')")
-    public OffreEmploi creerOffre(@Valid @RequestBody OffreEmploiRequest req) {
-        return service.creerOffre(req);
+    public OffreEmploiResponse creerOffre(@Valid @RequestBody OffreEmploiRequest req) {
+        return OffreEmploiResponse.depuis(service.creerOffre(req));
     }
 
     @GetMapping("/offres")
-    public List<OffreEmploi> listerOffres(@RequestParam(required = false) String departement,
-                                          @RequestParam(required = false) StatutOffre statut) {
-        return service.listerOffres(departement, statut);
+    public List<OffreEmploiResponse> listerOffres(@RequestParam(required = false) String departement,
+                                                  @RequestParam(required = false) StatutOffre statut) {
+        return service.listerOffres(departement, statut).stream()
+                .map(OffreEmploiResponse::depuis)
+                .toList();
     }
 
     @GetMapping("/offres/{id}")
-    public OffreEmploi trouverOffre(@PathVariable Long id) {
-        return service.trouverOffre(id);
+    public OffreEmploiResponse trouverOffre(@PathVariable Long id) {
+        return OffreEmploiResponse.depuis(service.trouverOffre(id));
     }
 
     @PutMapping("/offres/{id}")
     @PreAuthorize("hasAnyRole('MANAGER', 'RH', 'DIRECTION')")
-    public OffreEmploi modifierOffre(@PathVariable Long id, @Valid @RequestBody OffreEmploiRequest req) {
-        return service.modifierOffre(id, req);
+    public OffreEmploiResponse modifierOffre(@PathVariable Long id, @Valid @RequestBody OffreEmploiRequest req) {
+        return OffreEmploiResponse.depuis(service.modifierOffre(id, req));
     }
 
     @PutMapping("/offres/{id}/soumettre")
     @PreAuthorize("hasAnyRole('MANAGER', 'RH')")
-    public OffreEmploi soumettreOffre(@PathVariable Long id) {
-        return service.soumettreOffre(id);
+    public OffreEmploiResponse soumettreOffre(@PathVariable Long id) {
+        return OffreEmploiResponse.depuis(service.soumettreOffre(id));
     }
 
     @PutMapping("/offres/{id}/approuver")
     @PreAuthorize("hasRole('DIRECTION')")
-    public OffreEmploi approuverOffre(@PathVariable Long id,
-                                      @Valid @RequestBody(required = false) DecisionOffreRequest req) {
-        return service.approuverOffre(id, req == null ? null : req.commentaire(),
-                currentUserService.getCurrentEmployeId());
+    public OffreEmploiResponse approuverOffre(@PathVariable Long id,
+                                              @Valid @RequestBody(required = false) DecisionOffreRequest req) {
+        return OffreEmploiResponse.depuis(service.approuverOffre(
+                id, req == null ? null : req.commentaire(), currentUserService.getCurrentEmployeId()));
     }
 
     @PutMapping("/offres/{id}/rejeter")
     @PreAuthorize("hasRole('DIRECTION')")
-    public OffreEmploi rejeterOffre(@PathVariable Long id,
-                                    @Valid @RequestBody DecisionOffreRequest req) {
-        return service.rejeterOffre(id, req.commentaire(), currentUserService.getCurrentEmployeId());
+    public OffreEmploiResponse rejeterOffre(@PathVariable Long id,
+                                            @Valid @RequestBody DecisionOffreRequest req) {
+        return OffreEmploiResponse.depuis(
+                service.rejeterOffre(id, req.commentaire(), currentUserService.getCurrentEmployeId()));
     }
 
     @PutMapping("/offres/{id}/publier")
     @PreAuthorize("hasRole('RH')")
-    public OffreEmploi publierOffre(@PathVariable Long id) {
-        return service.publierOffre(id);
+    public OffreEmploiResponse publierOffre(@PathVariable Long id) {
+        return OffreEmploiResponse.depuis(service.publierOffre(id));
     }
 
     @PutMapping("/offres/{id}/fermer")
     @PreAuthorize("hasAnyRole('RH', 'DIRECTION')")
-    public OffreEmploi fermerOffre(@PathVariable Long id) {
-        return service.fermerOffre(id);
+    public OffreEmploiResponse fermerOffre(@PathVariable Long id) {
+        return OffreEmploiResponse.depuis(service.fermerOffre(id));
     }
 
     // --- Candidats ---
@@ -84,20 +87,20 @@ public class RecrutementController {
     @PostMapping("/candidats")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('RH', 'DIRECTION')")
-    public Candidat creerCandidat(@Valid @RequestBody CandidatRequest req) {
-        return service.creerCandidat(req);
+    public CandidatResponse creerCandidat(@Valid @RequestBody CandidatRequest req) {
+        return CandidatResponse.depuis(service.creerCandidat(req));
     }
 
     @GetMapping("/candidats")
     @PreAuthorize("hasAnyRole('RH', 'MANAGER', 'DIRECTION')")
-    public List<Candidat> listerCandidats() {
-        return service.listerCandidats();
+    public List<CandidatResponse> listerCandidats() {
+        return service.listerCandidats().stream().map(CandidatResponse::depuis).toList();
     }
 
     @GetMapping("/candidats/{id}")
     @PreAuthorize("hasAnyRole('RH', 'MANAGER', 'DIRECTION')")
-    public Candidat trouverCandidat(@PathVariable Long id) {
-        return service.trouverCandidat(id);
+    public CandidatResponse trouverCandidat(@PathVariable Long id) {
+        return CandidatResponse.depuis(service.trouverCandidat(id));
     }
 
     // --- Candidatures ---
@@ -105,35 +108,39 @@ public class RecrutementController {
     @PostMapping("/offres/{offreId}/candidatures")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('RH', 'DIRECTION')")
-    public Candidature postuler(@PathVariable Long offreId, @Valid @RequestBody CandidatureRequest req) {
-        return service.postuler(offreId, req);
+    public CandidatureResponse postuler(@PathVariable Long offreId, @Valid @RequestBody CandidatureRequest req) {
+        return CandidatureResponse.depuis(service.postuler(offreId, req));
     }
 
     @GetMapping("/offres/{offreId}/candidatures")
     @PreAuthorize("hasAnyRole('RH', 'MANAGER', 'DIRECTION')")
-    public List<Candidature> listerCandidaturesOffre(@PathVariable Long offreId,
-                                                     @RequestParam(required = false) StatutCandidature statut) {
-        return service.listerCandidaturesOffre(offreId, statut);
+    public List<CandidatureResponse> listerCandidaturesOffre(@PathVariable Long offreId,
+                                                             @RequestParam(required = false) StatutCandidature statut) {
+        return service.listerCandidaturesOffre(offreId, statut).stream()
+                .map(CandidatureResponse::depuis)
+                .toList();
     }
 
     @GetMapping("/candidats/{candidatId}/candidatures")
     @PreAuthorize("hasAnyRole('RH', 'MANAGER', 'DIRECTION')")
-    public List<Candidature> listerCandidaturesCandidat(@PathVariable Long candidatId) {
-        return service.listerCandidaturesCandidat(candidatId);
+    public List<CandidatureResponse> listerCandidaturesCandidat(@PathVariable Long candidatId) {
+        return service.listerCandidaturesCandidat(candidatId).stream()
+                .map(CandidatureResponse::depuis)
+                .toList();
     }
 
     @GetMapping("/candidatures/{id}")
     @PreAuthorize("hasAnyRole('RH', 'MANAGER', 'DIRECTION')")
-    public Candidature trouverCandidature(@PathVariable Long id) {
-        return service.trouverCandidature(id);
+    public CandidatureResponse trouverCandidature(@PathVariable Long id) {
+        return CandidatureResponse.depuis(service.trouverCandidature(id));
     }
 
     @PutMapping("/candidatures/{id}/statut")
     @PreAuthorize("hasAnyRole('RH', 'MANAGER', 'DIRECTION')")
-    public Candidature changerStatutCandidature(@PathVariable Long id,
-                                                @RequestParam StatutCandidature statut,
-                                                @RequestParam(required = false) String commentaire) {
-        return service.changerStatutCandidature(id, statut, commentaire);
+    public CandidatureResponse changerStatutCandidature(@PathVariable Long id,
+                                                        @RequestParam StatutCandidature statut,
+                                                        @RequestParam(required = false) String commentaire) {
+        return CandidatureResponse.depuis(service.changerStatutCandidature(id, statut, commentaire));
     }
 
     @PostMapping("/candidatures/{id}/embaucher")
@@ -148,25 +155,27 @@ public class RecrutementController {
     @PostMapping("/candidatures/{candidatureId}/entretiens")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('RH', 'MANAGER', 'DIRECTION')")
-    public Entretien planifierEntretien(@PathVariable Long candidatureId, @Valid @RequestBody EntretienRequest req) {
-        return service.planifierEntretien(candidatureId, req);
+    public EntretienResponse planifierEntretien(@PathVariable Long candidatureId, @Valid @RequestBody EntretienRequest req) {
+        return EntretienResponse.depuis(service.planifierEntretien(candidatureId, req));
     }
 
     @GetMapping("/candidatures/{candidatureId}/entretiens")
     @PreAuthorize("hasAnyRole('RH', 'MANAGER', 'DIRECTION')")
-    public List<Entretien> listerEntretiens(@PathVariable Long candidatureId) {
-        return service.listerEntretiens(candidatureId);
+    public List<EntretienResponse> listerEntretiens(@PathVariable Long candidatureId) {
+        return service.listerEntretiens(candidatureId).stream()
+                .map(EntretienResponse::depuis)
+                .toList();
     }
 
     @PutMapping("/entretiens/{id}/evaluer")
     @PreAuthorize("hasAnyRole('MANAGER', 'RH', 'DIRECTION')")
-    public Entretien evaluerEntretien(@PathVariable Long id, @Valid @RequestBody EvaluationEntretienRequest req) {
-        return service.evaluerEntretien(id, req);
+    public EntretienResponse evaluerEntretien(@PathVariable Long id, @Valid @RequestBody EvaluationEntretienRequest req) {
+        return EntretienResponse.depuis(service.evaluerEntretien(id, req));
     }
 
     @PutMapping("/entretiens/{id}/annuler")
     @PreAuthorize("hasAnyRole('RH', 'MANAGER', 'DIRECTION')")
-    public Entretien annulerEntretien(@PathVariable Long id) {
-        return service.annulerEntretien(id);
+    public EntretienResponse annulerEntretien(@PathVariable Long id) {
+        return EntretienResponse.depuis(service.annulerEntretien(id));
     }
 }

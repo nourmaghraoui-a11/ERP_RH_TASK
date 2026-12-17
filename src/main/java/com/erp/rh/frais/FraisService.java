@@ -267,7 +267,7 @@ public class FraisService {
     }
 
     private NoteFraisResponse reponse(NoteFrais note) {
-        return new NoteFraisResponse(note, ligneRepo.findByNoteFraisIdOrderByDateDepenseAscIdAsc(note.getId()));
+        return NoteFraisResponse.depuis(note, ligneRepo.findByNoteFraisIdOrderByDateDepenseAscIdAsc(note.getId()));
     }
 
     private static String normaliser(String texte) {

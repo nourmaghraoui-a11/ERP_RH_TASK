@@ -92,7 +92,7 @@ class DossierSecurityTest {
         when(dossierRepository.findById(1L)).thenReturn(Optional.of(monDossier));
         when(dossierRepository.findById(2L)).thenReturn(Optional.of(autreDossier));
         when(service.soumettreModification(eq(1L), eq(10L), any()))
-                .thenReturn(new DemandeModificationResponse(new DemandeModificationDossier(), List.of()));
+                .thenReturn(DemandeModificationResponse.depuis(new DemandeModificationDossier(), List.of()));
 
         String body = "{\"adresse\":\"12 Rue de Paris\",\"motif\":\"Déménagement\"}";
 
@@ -132,7 +132,7 @@ class DossierSecurityTest {
         demandeAutre.setEmployeId(20L);
         when(demandeModificationDossierRepository.findById(5L)).thenReturn(Optional.of(demandeSub));
         when(demandeModificationDossierRepository.findById(6L)).thenReturn(Optional.of(demandeAutre));
-        when(service.trouverDemande(5L)).thenReturn(new DemandeModificationResponse(demandeSub, List.of()));
+        when(service.trouverDemande(5L)).thenReturn(DemandeModificationResponse.depuis(demandeSub, List.of()));
 
         mockMvc.perform(get("/api/dossiers/demandes-modification/5").header("Authorization", tokenMgr))
                 .andExpect(status().isOk());
@@ -148,9 +148,9 @@ class DossierSecurityTest {
     void rh_peutValiderEtRefuserDemandeModification() throws Exception {
         String tokenRh = bearerPour(4L, "rh@erp.com", RoleEmploye.RH, null);
         when(service.validerModification(eq(5L), any(), eq(4L)))
-                .thenReturn(new DemandeModificationResponse(new DemandeModificationDossier(), List.of()));
+                .thenReturn(DemandeModificationResponse.depuis(new DemandeModificationDossier(), List.of()));
         when(service.refuserModification(eq(5L), eq("Non conforme"), eq(4L)))
-                .thenReturn(new DemandeModificationResponse(new DemandeModificationDossier(), List.of()));
+                .thenReturn(DemandeModificationResponse.depuis(new DemandeModificationDossier(), List.of()));
 
         mockMvc.perform(put("/api/dossiers/demandes-modification/5/valider").header("Authorization", tokenRh))
                 .andExpect(status().isOk());

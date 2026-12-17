@@ -102,7 +102,7 @@ class DossierServiceTest {
 
         DemandeModificationResponse res = service.validerModification(5L, "Conforme", 4L);
 
-        assertEquals(StatutModificationDossier.VALIDEE, res.demande().getStatut());
+        assertEquals(StatutModificationDossier.VALIDEE, res.demande().statut());
         assertEquals("12 Rue des Lilas", dossier.getAdresse());
         assertEquals("0600000000", dossier.getTelephone()); // non écrasé par null
         verify(documentRepo, times(1)).save(any(DocumentEmploye.class));

@@ -210,7 +210,7 @@ public class DossierService {
         demande.setCommentaireRh(normaliserTexte(commentaire));
         demande.setDecideParId(decideurId);
         demande.setDateDecision(LocalDate.now());
-        return new DemandeModificationResponse(demande, justificatifs);
+        return DemandeModificationResponse.depuis(demande, justificatifs);
     }
 
     public DemandeModificationResponse refuserModification(Long demandeId, String commentaire, Long decideurId) {
@@ -290,7 +290,7 @@ public class DossierService {
     }
 
     private DemandeModificationResponse reponseDemande(DemandeModificationDossier demande) {
-        return new DemandeModificationResponse(
+        return DemandeModificationResponse.depuis(
                 demande,
                 justificatifRepo.findByDemandeIdOrderByIdAsc(demande.getId())
         );

@@ -87,7 +87,7 @@ class FraisServiceTest {
         NoteFraisResponse reponse = service.ajouterLigne(1L, new LigneFraisRequest(
                 LocalDate.now(), CategorieFrais.TRANSPORT, "Taxi aeroport", new BigDecimal("40.000"), null, null));
 
-        assertEquals(0, new BigDecimal("40.000").compareTo(reponse.note().getMontantTotal()));
+        assertEquals(0, new BigDecimal("40.000").compareTo(reponse.note().montantTotal()));
         verify(ligneRepo).save(any(LigneFrais.class));
     }
 
@@ -125,8 +125,8 @@ class FraisServiceTest {
 
         NoteFraisResponse reponse = service.approuver(1L, decision(2L, "OK"));
 
-        assertEquals(StatutNoteFrais.APPROUVEE, reponse.note().getStatut());
-        assertEquals(2L, reponse.note().getDecideParId());
+        assertEquals(StatutNoteFrais.APPROUVEE, reponse.note().statut());
+        assertEquals(2L, n.getDecideParId());
     }
 
     @Test
@@ -159,8 +159,8 @@ class FraisServiceTest {
 
         NoteFraisResponse reponse = service.validerComptabilite(7L, decision(3L, null));
 
-        assertEquals(StatutNoteFrais.VALIDEE, reponse.note().getStatut());
-        assertEquals("ECR-TEST", reponse.note().getReferenceComptable());
+        assertEquals(StatutNoteFrais.VALIDEE, reponse.note().statut());
+        assertEquals("ECR-TEST", reponse.note().referenceComptable());
         verify(gestionProjet).imputerFrais("PRJ-001", 7L, new BigDecimal("120.000"));
     }
 
