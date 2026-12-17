@@ -13,8 +13,8 @@ import com.erp.rh.conges.TypeConge;
 import com.erp.rh.frais.FraisService;
 import com.erp.rh.paie.CalculPaieService.EntreesPaie;
 import com.erp.rh.paie.CalculPaieService.ResultatPaie;
-import com.erp.rh.simulation.BanqueSimulee;
-import com.erp.rh.simulation.ComptabiliteSimulee;
+import com.erp.rh.simulation.BanqueClient;
+import com.erp.rh.simulation.ComptabiliteClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,8 +37,8 @@ public class PaieService {
     private final CalculPaieService calcul;
     private final FraisService fraisService;
     private final DemandeCongeRepository congeRepo;
-    private final ComptabiliteSimulee comptabilite;
-    private final BanqueSimulee banque;
+    private final ComptabiliteClient comptabilite;
+    private final BanqueClient banque;
 
     public PaieService(ProfilSalarialRepository profilRepo,
                        BulletinPaieRepository bulletinRepo,
@@ -46,8 +46,8 @@ public class PaieService {
                        CalculPaieService calcul,
                        FraisService fraisService,
                        DemandeCongeRepository congeRepo,
-                       ComptabiliteSimulee comptabilite,
-                       BanqueSimulee banque) {
+                       ComptabiliteClient comptabilite,
+                       BanqueClient banque) {
         this.profilRepo = profilRepo;
         this.bulletinRepo = bulletinRepo;
         this.employeService = employeService;

@@ -9,8 +9,8 @@ import com.erp.rh.conges.DemandeCongeRepository;
 import com.erp.rh.conges.StatutConge;
 import com.erp.rh.conges.TypeConge;
 import com.erp.rh.frais.FraisService;
-import com.erp.rh.simulation.BanqueSimulee;
-import com.erp.rh.simulation.ComptabiliteSimulee;
+import com.erp.rh.simulation.BanqueClient;
+import com.erp.rh.simulation.ComptabiliteClient;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -47,9 +47,9 @@ class PaieServiceTest {
     @Mock
     private DemandeCongeRepository congeRepo;
     @Mock
-    private ComptabiliteSimulee comptabilite;
+    private ComptabiliteClient comptabilite;
     @Mock
-    private BanqueSimulee banque;
+    private BanqueClient banque;
 
     @Spy
     private CalculPaieService calcul = new CalculPaieService(ParametresPaie.parDefaut());

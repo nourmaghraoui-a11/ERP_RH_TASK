@@ -16,9 +16,7 @@ import java.util.UUID;
  * de pièce comptable. Quand le vrai module existera, seule cette classe sera à remplacer.
  */
 @Service
-public class ComptabiliteSimulee {
-
-    public record ResultatBudgetFormation(boolean disponible, String referenceBudget, String motif) {}
+public class ComptabiliteSimulee implements ComptabiliteClient {
 
     private final JournalEchangeService journal;
     private final BudgetFormationRepository budgetRepo;

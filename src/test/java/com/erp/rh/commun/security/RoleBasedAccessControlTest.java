@@ -23,8 +23,8 @@ import com.erp.rh.paie.BulletinPaie;
 import com.erp.rh.paie.BulletinPaieRepository;
 import com.erp.rh.paie.PaieController;
 import com.erp.rh.paie.PaieService;
-import com.erp.rh.simulation.ComptabiliteSimulee;
-import com.erp.rh.simulation.GestionProjetSimulee;
+import com.erp.rh.simulation.ComptabiliteClient;
+import com.erp.rh.simulation.GestionProjetClient;
 import com.erp.rh.simulation.JournalEchangeService;
 import com.erp.rh.simulation.SimulationController;
 import org.junit.jupiter.api.Test;
@@ -103,9 +103,9 @@ class RoleBasedAccessControlTest {
     @MockitoBean
     private JournalEchangeService journalEchangeService;
     @MockitoBean
-    private GestionProjetSimulee gestionProjetSimulee;
+    private GestionProjetClient gestionProjetClient;
     @MockitoBean
-    private ComptabiliteSimulee comptabiliteSimulee;
+    private ComptabiliteClient comptabiliteClient;
 
     @Test
     void employe_nePeutPasConsulterBulletinsOuDossierAutruiNiCreerEmploye() throws Exception {

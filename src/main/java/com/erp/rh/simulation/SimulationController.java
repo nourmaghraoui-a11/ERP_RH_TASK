@@ -11,12 +11,12 @@ import java.util.List;
 public class SimulationController {
 
     private final JournalEchangeService journal;
-    private final GestionProjetSimulee gestionProjet;
-    private final ComptabiliteSimulee comptabilite;
+    private final GestionProjetClient gestionProjet;
+    private final ComptabiliteClient comptabilite;
 
     public SimulationController(JournalEchangeService journal,
-                                GestionProjetSimulee gestionProjet,
-                                ComptabiliteSimulee comptabilite) {
+                                GestionProjetClient gestionProjet,
+                                ComptabiliteClient comptabilite) {
         this.journal = journal;
         this.gestionProjet = gestionProjet;
         this.comptabilite = comptabilite;
@@ -32,7 +32,7 @@ public class SimulationController {
     }
 
     @GetMapping("/projets")
-    public List<GestionProjetSimulee.Projet> projets() {
+    public List<GestionProjetClient.Projet> projets() {
         return gestionProjet.lister();
     }
 

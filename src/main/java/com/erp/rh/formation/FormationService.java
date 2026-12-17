@@ -1,8 +1,8 @@
 package com.erp.rh.formation;
 
 import com.erp.rh.commun.employe.EmployeService;
-import com.erp.rh.simulation.ComptabiliteSimulee;
-import com.erp.rh.simulation.ComptabiliteSimulee.ResultatBudgetFormation;
+import com.erp.rh.simulation.ComptabiliteClient;
+import com.erp.rh.simulation.ComptabiliteClient.ResultatBudgetFormation;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,12 +31,12 @@ public class FormationService {
     private final FormationRepository formationRepo;
     private final InscriptionFormationRepository inscriptionRepo;
     private final EmployeService employeService;
-    private final ComptabiliteSimulee comptabilite;
+    private final ComptabiliteClient comptabilite;
 
     public FormationService(FormationRepository formationRepo,
                             InscriptionFormationRepository inscriptionRepo,
                             EmployeService employeService,
-                            ComptabiliteSimulee comptabilite) {
+                            ComptabiliteClient comptabilite) {
         this.formationRepo = formationRepo;
         this.inscriptionRepo = inscriptionRepo;
         this.employeService = employeService;

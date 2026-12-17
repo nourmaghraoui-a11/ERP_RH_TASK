@@ -4,8 +4,8 @@ import com.erp.rh.commun.employe.Employe;
 import com.erp.rh.commun.employe.EmployeService;
 import com.erp.rh.commun.employe.RoleEmploye;
 import com.erp.rh.commun.exception.BusinessException;
-import com.erp.rh.simulation.ComptabiliteSimulee;
-import com.erp.rh.simulation.GestionProjetSimulee;
+import com.erp.rh.simulation.ComptabiliteClient;
+import com.erp.rh.simulation.GestionProjetClient;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -32,9 +32,9 @@ class FraisServiceTest {
     @Mock
     private EmployeService employeService;
     @Mock
-    private GestionProjetSimulee gestionProjet;
+    private GestionProjetClient gestionProjet;
     @Mock
-    private ComptabiliteSimulee comptabilite;
+    private ComptabiliteClient comptabilite;
 
     @InjectMocks
     private FraisService service;

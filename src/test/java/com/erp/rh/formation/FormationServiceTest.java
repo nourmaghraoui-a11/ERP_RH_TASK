@@ -2,8 +2,8 @@ package com.erp.rh.formation;
 
 import com.erp.rh.commun.employe.Employe;
 import com.erp.rh.commun.employe.EmployeService;
-import com.erp.rh.simulation.ComptabiliteSimulee;
-import com.erp.rh.simulation.ComptabiliteSimulee.ResultatBudgetFormation;
+import com.erp.rh.simulation.ComptabiliteClient;
+import com.erp.rh.simulation.ComptabiliteClient.ResultatBudgetFormation;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -30,7 +30,7 @@ class FormationServiceTest {
     @Mock
     private EmployeService employeService;
     @Mock
-    private ComptabiliteSimulee comptabilite;
+    private ComptabiliteClient comptabilite;
 
     @InjectMocks
     private FormationService service;

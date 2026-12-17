@@ -41,7 +41,7 @@ class ComptabiliteSimuleeTest {
         when(budgetRepo.findByAnneeForUpdate(2027)).thenReturn(Optional.of(budget));
         when(engagementRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        ComptabiliteSimulee.ResultatBudgetFormation res = comptabilite.verifierEtEngagerBudgetFormation(
+        ComptabiliteClient.ResultatBudgetFormation res = comptabilite.verifierEtEngagerBudgetFormation(
                 10L, 1L, 5L, 2027, new BigDecimal("1500.000"));
 
         assertTrue(res.disponible());
@@ -63,7 +63,7 @@ class ComptabiliteSimuleeTest {
         when(engagementRepo.findByInscriptionId(10L)).thenReturn(Optional.empty());
         when(budgetRepo.findByAnneeForUpdate(2027)).thenReturn(Optional.of(budget));
 
-        ComptabiliteSimulee.ResultatBudgetFormation res = comptabilite.verifierEtEngagerBudgetFormation(
+        ComptabiliteClient.ResultatBudgetFormation res = comptabilite.verifierEtEngagerBudgetFormation(
                 10L, 1L, 5L, 2027, new BigDecimal("500.000"));
 
         assertFalse(res.disponible());
@@ -85,7 +85,7 @@ class ComptabiliteSimuleeTest {
 
         when(engagementRepo.findByInscriptionId(10L)).thenReturn(Optional.of(existant));
 
-        ComptabiliteSimulee.ResultatBudgetFormation res = comptabilite.verifierEtEngagerBudgetFormation(
+        ComptabiliteClient.ResultatBudgetFormation res = comptabilite.verifierEtEngagerBudgetFormation(
                 10L, 1L, 5L, 2027, new BigDecimal("500.000"));
 
         assertTrue(res.disponible());
