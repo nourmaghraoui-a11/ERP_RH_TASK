@@ -32,7 +32,7 @@ public class FormationService {
     @Transactional(readOnly = true)
     public Formation trouver(Long id) {
         return formationRepo.findById(id)
-                .orElseThrow(() -> new FormationException("Formation introuvable : " + id));
+                .orElseThrow(() -> new FormationIntrouvableException("Formation introuvable : " + id));
     }
 
     public Formation modifier(Long id, FormationRequest req) {
@@ -97,7 +97,7 @@ public class FormationService {
 
     private InscriptionFormation trouverInscription(Long id) {
         return inscriptionRepo.findById(id)
-                .orElseThrow(() -> new FormationException("Inscription introuvable : " + id));
+                .orElseThrow(() -> new FormationIntrouvableException("Inscription introuvable : " + id));
     }
 
     private void verifierDates(FormationRequest req) {

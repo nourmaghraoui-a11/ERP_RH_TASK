@@ -14,4 +14,8 @@ public class FormationExceptionHandler {
     public ResponseEntity<Map<String, String>> handle(FormationException e) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("erreur", e.getMessage()));
     }
+    @ExceptionHandler(FormationIntrouvableException.class)
+    public ResponseEntity<Map<String, String>> introuvable(FormationIntrouvableException e) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("erreur", e.getMessage()));
+    }
 }

@@ -4,7 +4,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-
+import java.time.temporal.ChronoUnit;
+import java.time.temporal.ChronoUnit;
 @Service
 @Transactional
 public class CongeService {
@@ -53,7 +54,7 @@ public class CongeService {
     @Transactional(readOnly = true)
     public DemandeConge trouver(Long id) {
         return repository.findById(id)
-                .orElseThrow(() -> new CongeException("Demande de congé introuvable : " + id));
+                .orElseThrow(() -> new CongeIntrouvableException("Demande de congé introuvable : " + id));
     }
 
     public DemandeConge approuver(Long id, String commentaire) {
@@ -81,5 +82,17 @@ public class CongeService {
         demande.setStatut(nouveauStatut);
         demande.setCommentaireManager(commentaire);
         return demande;
+    }
+    private static final int JOURS_ANNUELS = 25;
+
+    @Transactional(readOnly = true)
+    public SoldeCongeResponse solde(Long employeId, int annee) {
+        long pris = repository.findByEmployeId(employeId).stream()
+                .filter(d -> d.getStatut() == StatutConge.APPROUVE)
+                .filter(d -> d.getTypeConge() == TypeConge.ANNUEL)
+                .filter(d -> d.getDateDebut().getYear() == annee)
+                .mapToLong(d -> ChronoUnit.DAYS.between(d.getDateDebut(), d.getDateFin()) + 1)
+                .sum();
+        return new SoldeCongeResponse(employeId, annee, JOURS_ANNUELS, pris, JOURS_ANNUELS - pris);
     }
 }
