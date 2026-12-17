@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @RestController
@@ -40,8 +41,8 @@ public class PaieController {
     @PostMapping("/bulletins")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('RH', 'COMPTABILITE', 'DIRECTION')")
-    public BulletinPaie generer(@Valid @RequestBody GenererBulletinRequest req) {
-        return service.genererBulletin(req);
+    public BulletinPaieResponse generer(@Valid @RequestBody GenererBulletinRequest req) {
+        return BulletinPaieResponse.depuis(service.genererBulletin(req));
     }
 
     @PostMapping("/bulletins/lot")
@@ -53,46 +54,50 @@ public class PaieController {
 
     @GetMapping("/bulletins")
     @PreAuthorize("#employeId == null or hasAnyRole('RH', 'COMPTABILITE', 'DIRECTION') or @accessControl.estSoiMeme(#employeId)")
-    public List<BulletinPaie> lister(@RequestParam(required = false) Long employeId,
-                                     @RequestParam(required = false) Integer annee,
-                                     @RequestParam(required = false) Integer mois,
-                                     @RequestParam(required = false) StatutBulletin statut) {
+    public List<BulletinPaieResponse> lister(@RequestParam(required = false) Long employeId,
+                                             @RequestParam(required = false) Integer annee,
+                                             @RequestParam(required = false) Integer mois,
+                                             @RequestParam(required = false) StatutBulletin statut) {
+        List<BulletinPaie> bulletins;
         if (currentUserService.hasAnyRole(RoleEmploye.RH, RoleEmploye.COMPTABILITE, RoleEmploye.DIRECTION)) {
-            return service.lister(employeId, annee, mois, statut);
+            bulletins = service.lister(employeId, annee, mois, statut);
+        } else {
+            bulletins = service.lister(currentUserService.getCurrentEmployeId(), annee, mois, statut);
         }
-        return service.lister(currentUserService.getCurrentEmployeId(), annee, mois, statut);
+        return bulletins.stream().map(BulletinPaieResponse::depuis).toList();
     }
 
     @GetMapping("/bulletins/{id}")
     @PreAuthorize("@accessControl.peutConsulterBulletin(#id)")
-    public BulletinPaie trouver(@PathVariable Long id) {
-        return service.trouver(id);
+    public BulletinPaieResponse trouver(@PathVariable Long id) {
+        return BulletinPaieResponse.depuis(service.trouver(id));
     }
 
     @PutMapping("/bulletins/{id}/a-corriger")
     @PreAuthorize("hasAnyRole('COMPTABILITE', 'DIRECTION')")
-    public BulletinPaie renvoyerACorriger(@PathVariable Long id,
-                                          @Valid @RequestBody DecisionBulletinRequest req) {
-        return service.renvoyerACorriger(id, req.commentaire(), currentUserService.getCurrentEmployeId());
+    public BulletinPaieResponse renvoyerACorriger(@PathVariable Long id,
+                                                  @Valid @RequestBody DecisionBulletinRequest req) {
+        return BulletinPaieResponse.depuis(
+                service.renvoyerACorriger(id, req.commentaire(), currentUserService.getCurrentEmployeId()));
     }
 
     @PutMapping("/bulletins/{id}/corriger")
     @PreAuthorize("hasAnyRole('RH', 'DIRECTION')")
-    public BulletinPaie corriger(@PathVariable Long id,
-                                 @RequestParam(required = false) java.math.BigDecimal primeExceptionnelle) {
-        return service.corrigerEtRegenerer(id, primeExceptionnelle);
+    public BulletinPaieResponse corriger(@PathVariable Long id,
+                                         @RequestParam(required = false) BigDecimal primeExceptionnelle) {
+        return BulletinPaieResponse.depuis(service.corrigerEtRegenerer(id, primeExceptionnelle));
     }
 
     @PutMapping("/bulletins/{id}/valider")
     @PreAuthorize("hasAnyRole('COMPTABILITE', 'DIRECTION')")
-    public BulletinPaie valider(@PathVariable Long id) {
-        return service.valider(id);
+    public BulletinPaieResponse valider(@PathVariable Long id) {
+        return BulletinPaieResponse.depuis(service.valider(id));
     }
 
     @PutMapping("/bulletins/{id}/payer")
     @PreAuthorize("hasAnyRole('COMPTABILITE', 'DIRECTION')")
-    public BulletinPaie payer(@PathVariable Long id) {
-        return service.payer(id);
+    public BulletinPaieResponse payer(@PathVariable Long id) {
+        return BulletinPaieResponse.depuis(service.payer(id));
     }
 
     @DeleteMapping("/bulletins/{id}")

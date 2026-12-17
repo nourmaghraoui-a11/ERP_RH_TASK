@@ -20,32 +20,34 @@ public class EmployeController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('RH', 'DIRECTION')")
-    public Employe creer(@Valid @RequestBody EmployeRequest req) {
-        return service.creer(req);
+    public EmployeResponse creer(@Valid @RequestBody EmployeRequest req) {
+        return EmployeResponse.depuis(service.creer(req));
     }
 
     @GetMapping
     @PreAuthorize("hasAnyRole('RH', 'DIRECTION', 'MANAGER', 'COMPTABILITE')")
-    public List<Employe> lister(@RequestParam(required = false) String departement,
-                                @RequestParam(required = false) StatutEmploye statut) {
-        return service.lister(departement, statut);
+    public List<EmployeResponse> lister(@RequestParam(required = false) String departement,
+                                        @RequestParam(required = false) StatutEmploye statut) {
+        return service.lister(departement, statut).stream()
+                .map(EmployeResponse::depuis)
+                .toList();
     }
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('RH', 'DIRECTION', 'COMPTABILITE') or @accessControl.estSoiMemeOuSubordonne(#id)")
-    public Employe trouver(@PathVariable Long id) {
-        return service.trouver(id);
+    public EmployeResponse trouver(@PathVariable Long id) {
+        return EmployeResponse.depuis(service.trouver(id));
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasAnyRole('RH', 'DIRECTION')")
-    public Employe modifier(@PathVariable Long id, @Valid @RequestBody EmployeRequest req) {
-        return service.modifier(id, req);
+    public EmployeResponse modifier(@PathVariable Long id, @Valid @RequestBody EmployeRequest req) {
+        return EmployeResponse.depuis(service.modifier(id, req));
     }
 
     @PutMapping("/{id}/statut")
     @PreAuthorize("hasAnyRole('RH', 'DIRECTION')")
-    public Employe changerStatut(@PathVariable Long id, @RequestParam StatutEmploye statut) {
-        return service.changerStatut(id, statut);
+    public EmployeResponse changerStatut(@PathVariable Long id, @RequestParam StatutEmploye statut) {
+        return EmployeResponse.depuis(service.changerStatut(id, statut));
     }
 }
