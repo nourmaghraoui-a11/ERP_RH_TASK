@@ -1,5 +1,6 @@
 package com.erp.rh.conges;
 
+import com.erp.rh.commun.employe.EmployeService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,12 +15,15 @@ public class CongeService {
     private static final int JOURS_ANNUELS = 25;
 
     private final DemandeCongeRepository repository;
+    private final EmployeService employeService;
 
-    public CongeService(DemandeCongeRepository repository) {
+    public CongeService(DemandeCongeRepository repository, EmployeService employeService) {
         this.repository = repository;
+        this.employeService = employeService;
     }
 
     public DemandeConge demander(DemandeCongeRequest req) {
+        employeService.trouver(req.employeId());
         if (req.dateFin().isBefore(req.dateDebut())) {
             throw new CongeException("La date de fin doit être après la date de début.");
         }
@@ -93,6 +97,11 @@ public class CongeService {
 
     @Transactional(readOnly = true)
     public SoldeCongeResponse solde(Long employeId, int annee) {
+        employeService.trouver(employeId);
+        return calculerSolde(employeId, annee);
+    }
+
+    private SoldeCongeResponse calculerSolde(Long employeId, int annee) {
         long pris = repository.findByEmployeId(employeId).stream()
                 .filter(d -> d.getStatut() == StatutConge.APPROUVE)
                 .filter(d -> d.getTypeConge() == TypeConge.ANNUEL)
@@ -123,7 +132,7 @@ public class CongeService {
             if (joursAnnee <= 0) {
                 continue;
             }
-            SoldeCongeResponse soldeAnnee = solde(employeId, annee);
+            SoldeCongeResponse soldeAnnee = calculerSolde(employeId, annee);
             if (joursAnnee > soldeAnnee.joursRestants()) {
                 throw new CongeException("Solde de congés insuffisant pour " + annee + " : "
                         + soldeAnnee.joursRestants() + " jour(s) restant(s) pour "

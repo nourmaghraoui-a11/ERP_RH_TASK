@@ -1,5 +1,7 @@
 package com.erp.rh.dossier;
 
+import com.erp.rh.commun.employe.EmployeService;
+import com.erp.rh.commun.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -26,6 +28,8 @@ class DossierServiceTest {
     private DemandeModificationDossierRepository demandeRepo;
     @Mock
     private JustificatifModificationDossierRepository justificatifRepo;
+    @Mock
+    private EmployeService employeService;
 
     @InjectMocks
     private DossierService service;
@@ -133,6 +137,24 @@ class DossierServiceTest {
 
         // Transition terminale interdite
         assertThrows(DossierException.class, () -> service.validerModification(5L, "OK", 4L));
+    }
+
+    @Test
+    void creer_employeInexistant_leveResourceNotFoundSansSauvegarde() {
+        when(employeService.trouver(999L)).thenThrow(new ResourceNotFoundException("Employé introuvable : 999"));
+
+        DossierRequest req = new DossierRequest(
+                999L, null, null, null, null, null, "Dev", "IT", LocalDate.of(2026, 1, 1), TypeContrat.CDI);
+
+        assertThrows(ResourceNotFoundException.class, () -> service.creer(req));
+        verify(dossierRepo, never()).save(any());
+    }
+
+    @Test
+    void trouverParEmploye_employeInexistant_leveResourceNotFound() {
+        when(employeService.trouver(999L)).thenThrow(new ResourceNotFoundException("Employé introuvable : 999"));
+
+        assertThrows(ResourceNotFoundException.class, () -> service.trouverParEmploye(999L));
     }
 
     private DossierEmploye dossier(Long id, Long employeId) {

@@ -1,5 +1,7 @@
 package com.erp.rh.conges;
 
+import com.erp.rh.commun.employe.EmployeService;
+import com.erp.rh.commun.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -23,6 +25,8 @@ class CongeServiceTest {
 
     @Mock
     private DemandeCongeRepository repository;
+    @Mock
+    private EmployeService employeService;
 
     @InjectMocks
     private CongeService service;
@@ -137,5 +141,24 @@ class CongeServiceTest {
         assertEquals(21L, solde2026.joursRestants());
         assertEquals(3L, solde2027.joursPris());
         assertEquals(22L, solde2027.joursRestants());
+    }
+
+    @Test
+    void demander_employeInexistant_leveResourceNotFoundSansSauvegarde() {
+        when(employeService.trouver(999L)).thenThrow(new ResourceNotFoundException("Employé introuvable : 999"));
+
+        DemandeCongeRequest req = new DemandeCongeRequest(
+                999L, TypeConge.ANNUEL, LocalDate.of(2026, 8, 1), LocalDate.of(2026, 8, 3), "Vacances"
+        );
+
+        assertThrows(ResourceNotFoundException.class, () -> service.demander(req));
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void solde_employeInexistant_leveResourceNotFound() {
+        when(employeService.trouver(999L)).thenThrow(new ResourceNotFoundException("Employé introuvable : 999"));
+
+        assertThrows(ResourceNotFoundException.class, () -> service.solde(999L, 2026));
     }
 }

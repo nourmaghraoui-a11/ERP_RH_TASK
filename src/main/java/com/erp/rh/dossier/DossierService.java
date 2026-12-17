@@ -1,5 +1,6 @@
 package com.erp.rh.dossier;
 
+import com.erp.rh.commun.employe.EmployeService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,18 +21,22 @@ public class DossierService {
     private final DocumentEmployeRepository documentRepo;
     private final DemandeModificationDossierRepository demandeRepo;
     private final JustificatifModificationDossierRepository justificatifRepo;
+    private final EmployeService employeService;
 
     public DossierService(DossierEmployeRepository dossierRepo,
                           DocumentEmployeRepository documentRepo,
                           DemandeModificationDossierRepository demandeRepo,
-                          JustificatifModificationDossierRepository justificatifRepo) {
+                          JustificatifModificationDossierRepository justificatifRepo,
+                          EmployeService employeService) {
         this.dossierRepo = dossierRepo;
         this.documentRepo = documentRepo;
         this.demandeRepo = demandeRepo;
         this.justificatifRepo = justificatifRepo;
+        this.employeService = employeService;
     }
 
     public DossierEmploye creer(DossierRequest req) {
+        employeService.trouver(req.employeId());
         if (dossierRepo.existsByEmployeId(req.employeId())) {
             throw new DossierException("Un dossier existe déjà pour l'employé " + req.employeId());
         }
@@ -54,6 +59,7 @@ public class DossierService {
 
     @Transactional(readOnly = true)
     public DossierEmploye trouverParEmploye(Long employeId) {
+        employeService.trouver(employeId);
         return dossierRepo.findByEmployeId(employeId)
                 .orElseThrow(() -> new DossierIntrouvableException("Aucun dossier pour l'employé " + employeId));
     }
