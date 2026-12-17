@@ -57,6 +57,18 @@ public class OffreEmploi {
     @Column(name = "date_creation", nullable = false)
     private LocalDate dateCreation = LocalDate.now();
 
+    @Column(name = "commentaire_direction", length = 500)
+    private String commentaireDirection;
+
+    @Column(name = "date_soumission")
+    private LocalDate dateSoumission;
+
+    @Column(name = "date_decision_direction")
+    private LocalDate dateDecisionDirection;
+
+    @Column(name = "decide_par_id")
+    private Long decideParId;
+
     public Long getId() { return id; }
     public String getTitre() { return titre; }
     public void setTitre(String titre) { this.titre = titre; }
@@ -86,4 +98,12 @@ public class OffreEmploi {
     public void setDateCloture(LocalDate dateCloture) { this.dateCloture = dateCloture; }
     public LocalDate getDateCreation() { return dateCreation; }
     public void setDateCreation(LocalDate dateCreation) { this.dateCreation = dateCreation; }
+    public String getCommentaireDirection() { return commentaireDirection; }
+    public void setCommentaireDirection(String commentaireDirection) { this.commentaireDirection = commentaireDirection; }
+    public LocalDate getDateSoumission() { return dateSoumission; }
+    public void setDateSoumission(LocalDate dateSoumission) { this.dateSoumission = dateSoumission; }
+    public LocalDate getDateDecisionDirection() { return dateDecisionDirection; }
+    public void setDateDecisionDirection(LocalDate dateDecisionDirection) { this.dateDecisionDirection = dateDecisionDirection; }
+    public Long getDecideParId() { return decideParId; }
+    public void setDecideParId(Long decideParId) { this.decideParId = decideParId; }
 }

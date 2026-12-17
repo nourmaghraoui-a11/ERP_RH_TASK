@@ -1,5 +1,6 @@
 package com.erp.rh.recrutement;
 
+import com.erp.rh.commun.security.CurrentUserService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -12,9 +13,11 @@ import java.util.List;
 public class RecrutementController {
 
     private final RecrutementService service;
+    private final CurrentUserService currentUserService;
 
-    public RecrutementController(RecrutementService service) {
+    public RecrutementController(RecrutementService service, CurrentUserService currentUserService) {
         this.service = service;
+        this.currentUserService = currentUserService;
     }
 
     // --- Offres d'emploi ---
@@ -43,8 +46,29 @@ public class RecrutementController {
         return service.modifierOffre(id, req);
     }
 
+    @PutMapping("/offres/{id}/soumettre")
+    @PreAuthorize("hasAnyRole('MANAGER', 'RH')")
+    public OffreEmploi soumettreOffre(@PathVariable Long id) {
+        return service.soumettreOffre(id);
+    }
+
+    @PutMapping("/offres/{id}/approuver")
+    @PreAuthorize("hasRole('DIRECTION')")
+    public OffreEmploi approuverOffre(@PathVariable Long id,
+                                      @Valid @RequestBody(required = false) DecisionOffreRequest req) {
+        return service.approuverOffre(id, req == null ? null : req.commentaire(),
+                currentUserService.getCurrentEmployeId());
+    }
+
+    @PutMapping("/offres/{id}/rejeter")
+    @PreAuthorize("hasRole('DIRECTION')")
+    public OffreEmploi rejeterOffre(@PathVariable Long id,
+                                    @Valid @RequestBody DecisionOffreRequest req) {
+        return service.rejeterOffre(id, req.commentaire(), currentUserService.getCurrentEmployeId());
+    }
+
     @PutMapping("/offres/{id}/publier")
-    @PreAuthorize("hasAnyRole('RH', 'DIRECTION')")
+    @PreAuthorize("hasRole('RH')")
     public OffreEmploi publierOffre(@PathVariable Long id) {
         return service.publierOffre(id);
     }
@@ -114,7 +138,7 @@ public class RecrutementController {
 
     @PostMapping("/candidatures/{id}/embaucher")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('RH', 'DIRECTION')")
+    @PreAuthorize("hasRole('RH')")
     public EmbaucheResponse embaucher(@PathVariable Long id, @Valid @RequestBody EmbaucheRequest req) {
         return service.embaucher(id, req);
     }
