@@ -1,5 +1,8 @@
 package com.erp.rh.dossier;
 
+import com.erp.rh.commun.employe.RoleEmploye;
+import com.erp.rh.commun.security.AccessControlService;
+import com.erp.rh.commun.security.CurrentUserService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -12,9 +15,15 @@ import java.util.List;
 public class DossierController {
 
     private final DossierService service;
+    private final AccessControlService accessControl;
+    private final CurrentUserService currentUserService;
 
-    public DossierController(DossierService service) {
+    public DossierController(DossierService service,
+                             AccessControlService accessControl,
+                             CurrentUserService currentUserService) {
         this.service = service;
+        this.accessControl = accessControl;
+        this.currentUserService = currentUserService;
     }
 
     @PostMapping
@@ -37,7 +46,7 @@ public class DossierController {
     }
 
     @GetMapping("/employe/{employeId}")
-    @PreAuthorize("@accessControl.estSoiMemeOuRhOuDirection(#employeId)")
+    @PreAuthorize("@accessControl.estSoiMemeOuManagerOuRh(#employeId)")
     public DossierEmploye trouverParEmploye(@PathVariable Long employeId) {
         return service.trouverParEmploye(employeId);
     }
@@ -66,5 +75,75 @@ public class DossierController {
     @PreAuthorize("hasAnyRole('RH', 'DIRECTION')")
     public void supprimerDocument(@PathVariable Long id, @PathVariable Long documentId) {
         service.supprimerDocument(id, documentId);
+    }
+
+    // ------------------------------------------------------------------ Demandes de modification
+
+    @PostMapping("/{id}/demandes-modification")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("@accessControl.estProprietaireDossier(#id)")
+    public DemandeModificationResponse soumettreModification(@PathVariable Long id,
+                                                             @Valid @RequestBody DemandeModificationRequest req) {
+        return service.soumettreModification(id, currentUserService.getCurrentEmployeId(), req);
+    }
+
+    @GetMapping("/demandes-modification")
+    @PreAuthorize("#employeId == null or @accessControl.estSoiMemeOuManagerOuRh(#employeId)")
+    public List<DemandeModificationResponse> listerDemandes(
+            @RequestParam(required = false) Long employeId,
+            @RequestParam(required = false) StatutModificationDossier statut) {
+        if (currentUserService.hasAnyRole(RoleEmploye.RH, RoleEmploye.DIRECTION)) {
+            return service.listerDemandes(employeId, statut);
+        }
+        if (currentUserService.hasAnyRole(RoleEmploye.MANAGER)) {
+            return service.listerDemandes(employeId, statut).stream()
+                    .filter(r -> accessControl.estSoiMemeOuSubordonne(r.demande().getEmployeId()))
+                    .toList();
+        }
+        return service.listerDemandes(currentUserService.getCurrentEmployeId(), statut);
+    }
+
+    @GetMapping("/{id}/demandes-modification")
+    @PreAuthorize("@accessControl.peutConsulterDossier(#id)")
+    public List<DemandeModificationResponse> listerDemandesParDossier(@PathVariable Long id) {
+        return service.listerDemandesParDossier(id);
+    }
+
+    @GetMapping("/demandes-modification/{demandeId}")
+    @PreAuthorize("@accessControl.peutConsulterDemandeModification(#demandeId)")
+    public DemandeModificationResponse trouverDemande(@PathVariable Long demandeId) {
+        return service.trouverDemande(demandeId);
+    }
+
+    @PutMapping("/demandes-modification/{demandeId}/demander-complement")
+    @PreAuthorize("hasAnyRole('RH', 'DIRECTION')")
+    public DemandeModificationResponse demanderComplement(@PathVariable Long demandeId,
+                                                          @Valid @RequestBody DecisionModificationDossierRequest req) {
+        return service.demanderComplement(demandeId, req.commentaire(), currentUserService.getCurrentEmployeId());
+    }
+
+    @PutMapping("/demandes-modification/{demandeId}/completer")
+    @PreAuthorize("@accessControl.estProprietaireDemandeModification(#demandeId)")
+    public DemandeModificationResponse completerDemande(@PathVariable Long demandeId,
+                                                        @Valid @RequestBody ComplementDossierRequest req) {
+        return service.completerDemande(demandeId, currentUserService.getCurrentEmployeId(), req);
+    }
+
+    @PutMapping("/demandes-modification/{demandeId}/valider")
+    @PreAuthorize("hasAnyRole('RH', 'DIRECTION')")
+    public DemandeModificationResponse validerModification(@PathVariable Long demandeId,
+                                                           @Valid @RequestBody(required = false) DecisionModificationDossierRequest req) {
+        return service.validerModification(
+                demandeId,
+                req == null ? null : req.commentaire(),
+                currentUserService.getCurrentEmployeId()
+        );
+    }
+
+    @PutMapping("/demandes-modification/{demandeId}/refuser")
+    @PreAuthorize("hasAnyRole('RH', 'DIRECTION')")
+    public DemandeModificationResponse refuserModification(@PathVariable Long demandeId,
+                                                           @Valid @RequestBody DecisionModificationDossierRequest req) {
+        return service.refuserModification(demandeId, req.commentaire(), currentUserService.getCurrentEmployeId());
     }
 }

@@ -12,6 +12,7 @@ import com.erp.rh.conges.CongeService;
 import com.erp.rh.conges.DemandeConge;
 import com.erp.rh.conges.DemandeCongeRepository;
 import com.erp.rh.conges.SoldeCongeResponse;
+import com.erp.rh.dossier.DemandeModificationDossierRepository;
 import com.erp.rh.dossier.DossierController;
 import com.erp.rh.dossier.DossierEmployeRepository;
 import com.erp.rh.dossier.DossierService;
@@ -79,6 +80,8 @@ class RoleBasedAccessControlTest {
     private DemandeCongeRepository congeRepository;
     @MockitoBean
     private DossierEmployeRepository dossierRepository;
+    @MockitoBean
+    private DemandeModificationDossierRepository demandeModificationDossierRepository;
     @MockitoBean
     private InscriptionFormationRepository inscriptionRepository;
     @MockitoBean

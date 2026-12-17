@@ -5,6 +5,8 @@ import com.erp.rh.commun.employe.EmployeRepository;
 import com.erp.rh.commun.employe.RoleEmploye;
 import com.erp.rh.conges.DemandeConge;
 import com.erp.rh.conges.DemandeCongeRepository;
+import com.erp.rh.dossier.DemandeModificationDossier;
+import com.erp.rh.dossier.DemandeModificationDossierRepository;
 import com.erp.rh.dossier.DossierEmploye;
 import com.erp.rh.dossier.DossierEmployeRepository;
 import com.erp.rh.formation.InscriptionFormation;
@@ -27,6 +29,7 @@ public class AccessControlService {
     private final EmployeRepository employeRepository;
     private final DemandeCongeRepository congeRepository;
     private final DossierEmployeRepository dossierRepository;
+    private final DemandeModificationDossierRepository demandeModificationDossierRepository;
     private final InscriptionFormationRepository inscriptionRepository;
     private final NoteFraisRepository noteFraisRepository;
     private final BulletinPaieRepository bulletinRepository;
@@ -36,6 +39,7 @@ public class AccessControlService {
                                 EmployeRepository employeRepository,
                                 DemandeCongeRepository congeRepository,
                                 DossierEmployeRepository dossierRepository,
+                                DemandeModificationDossierRepository demandeModificationDossierRepository,
                                 InscriptionFormationRepository inscriptionRepository,
                                 NoteFraisRepository noteFraisRepository,
                                 BulletinPaieRepository bulletinRepository,
@@ -44,6 +48,7 @@ public class AccessControlService {
         this.employeRepository = employeRepository;
         this.congeRepository = congeRepository;
         this.dossierRepository = dossierRepository;
+        this.demandeModificationDossierRepository = demandeModificationDossierRepository;
         this.inscriptionRepository = inscriptionRepository;
         this.noteFraisRepository = noteFraisRepository;
         this.bulletinRepository = bulletinRepository;
@@ -124,6 +129,30 @@ public class AccessControlService {
         }
         return dossierRepository.findById(dossierId)
                 .map(DossierEmploye::getEmployeId)
+                .map(this::estSoiMemeOuSubordonne)
+                .orElse(true);
+    }
+
+    public boolean estProprietaireDossier(Long dossierId) {
+        return dossierRepository.findById(dossierId)
+                .map(DossierEmploye::getEmployeId)
+                .map(this::estSoiMeme)
+                .orElse(true);
+    }
+
+    public boolean peutConsulterDemandeModification(Long demandeId) {
+        if (currentUserService.hasAnyRole(RoleEmploye.RH, RoleEmploye.DIRECTION)) {
+            return true;
+        }
+        return demandeModificationDossierRepository.findById(demandeId)
+                .map(DemandeModificationDossier::getEmployeId)
+                .map(this::estSoiMemeOuSubordonne)
+                .orElse(true);
+    }
+
+    public boolean estProprietaireDemandeModification(Long demandeId) {
+        return demandeModificationDossierRepository.findById(demandeId)
+                .map(DemandeModificationDossier::getEmployeId)
                 .map(this::estSoiMeme)
                 .orElse(true);
     }

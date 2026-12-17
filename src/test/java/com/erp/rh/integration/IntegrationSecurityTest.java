@@ -12,6 +12,7 @@ import com.erp.rh.commun.security.EmployeUserDetailsService;
 import com.erp.rh.commun.security.JwtAuthenticationFilter;
 import com.erp.rh.commun.security.JwtService;
 import com.erp.rh.conges.DemandeCongeRepository;
+import com.erp.rh.dossier.DemandeModificationDossierRepository;
 import com.erp.rh.dossier.DossierEmployeRepository;
 import com.erp.rh.formation.InscriptionFormationRepository;
 import com.erp.rh.frais.NoteFraisRepository;
@@ -62,6 +63,8 @@ class IntegrationSecurityTest {
     private DemandeCongeRepository congeRepository;
     @MockitoBean
     private DossierEmployeRepository dossierRepository;
+    @MockitoBean
+    private DemandeModificationDossierRepository demandeModificationDossierRepository;
     @MockitoBean
     private InscriptionFormationRepository inscriptionRepository;
     @MockitoBean
