@@ -20,6 +20,7 @@ import java.util.Optional;
 
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -106,6 +107,16 @@ class AuthControllerSecurityTest {
                 .andExpect(jsonPath("$.employeId").value(1))
                 .andExpect(jsonPath("$.email").value("alice@erp.com"))
                 .andExpect(jsonPath("$.role").value("RH"));
+    }
+
+    @Test
+    void cors_preflightPourFrontendReact_estAutorise() throws Exception {
+        mockMvc.perform(options("/api/auth/login")
+                        .header("Origin", "http://localhost:5173")
+                        .header("Access-Control-Request-Method", "POST")
+                        .header("Access-Control-Request-Headers", "Authorization, Content-Type"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"));
     }
 
     private Employe actif(Long id, String email, RoleEmploye role, String hash) {
