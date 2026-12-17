@@ -5,7 +5,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.time.temporal.ChronoUnit;
-import java.time.temporal.ChronoUnit;
 @Service
 @Transactional
 public class CongeService {
@@ -27,6 +26,7 @@ public class CongeService {
         if (!chevauchements.isEmpty()) {
             throw new CongeException("Un congé approuvé existe déjà sur cette période.");
         }
+        verifierSoldeSuffisant(req.employeId(), req.typeConge(), req.dateDebut(), req.dateFin());
 
         DemandeConge demande = new DemandeConge();
         demande.setEmployeId(req.employeId());
@@ -79,6 +79,10 @@ public class CongeService {
         if (demande.getStatut() != StatutConge.EN_ATTENTE) {
             throw new CongeException("Seule une demande EN_ATTENTE peut être traitée.");
         }
+        if (nouveauStatut == StatutConge.APPROUVE) {
+            verifierSoldeSuffisant(demande.getEmployeId(), demande.getTypeConge(),
+                    demande.getDateDebut(), demande.getDateFin());
+        }
         demande.setStatut(nouveauStatut);
         demande.setCommentaireManager(commentaire);
         return demande;
@@ -94,5 +98,18 @@ public class CongeService {
                 .mapToLong(d -> ChronoUnit.DAYS.between(d.getDateDebut(), d.getDateFin()) + 1)
                 .sum();
         return new SoldeCongeResponse(employeId, annee, JOURS_ANNUELS, pris, JOURS_ANNUELS - pris);
+    }
+
+    private void verifierSoldeSuffisant(Long employeId, TypeConge typeConge,
+                                        java.time.LocalDate dateDebut, java.time.LocalDate dateFin) {
+        if (typeConge != TypeConge.ANNUEL) {
+            return;
+        }
+        long joursDemandes = ChronoUnit.DAYS.between(dateDebut, dateFin) + 1;
+        SoldeCongeResponse soldeActuel = solde(employeId, dateDebut.getYear());
+        if (joursDemandes > soldeActuel.joursRestants()) {
+            throw new CongeException("Solde de congés insuffisant : " + soldeActuel.joursRestants()
+                    + " jour(s) restant(s) pour " + joursDemandes + " jour(s) demandé(s).");
+        }
     }
 }
