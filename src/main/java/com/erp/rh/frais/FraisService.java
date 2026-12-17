@@ -5,8 +5,8 @@ import com.erp.rh.commun.employe.EmployeService;
 import com.erp.rh.commun.employe.RoleEmploye;
 import com.erp.rh.commun.exception.BusinessException;
 import com.erp.rh.commun.exception.ResourceNotFoundException;
-import com.erp.rh.simulation.ComptabiliteClient;
-import com.erp.rh.simulation.GestionProjetClient;
+import com.erp.rh.simulation.ComptabiliteSimulee;
+import com.erp.rh.simulation.GestionProjetSimulee;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,14 +21,14 @@ public class FraisService {
     private final NoteFraisRepository noteRepo;
     private final LigneFraisRepository ligneRepo;
     private final EmployeService employeService;
-    private final GestionProjetClient gestionProjet;
-    private final ComptabiliteClient comptabilite;
+    private final GestionProjetSimulee gestionProjet;
+    private final ComptabiliteSimulee comptabilite;
 
     public FraisService(NoteFraisRepository noteRepo,
                         LigneFraisRepository ligneRepo,
                         EmployeService employeService,
-                        GestionProjetClient gestionProjet,
-                        ComptabiliteClient comptabilite) {
+                        GestionProjetSimulee gestionProjet,
+                        ComptabiliteSimulee comptabilite) {
         this.noteRepo = noteRepo;
         this.ligneRepo = ligneRepo;
         this.employeService = employeService;
@@ -267,7 +267,7 @@ public class FraisService {
     }
 
     private NoteFraisResponse reponse(NoteFrais note) {
-        return NoteFraisResponse.depuis(note, ligneRepo.findByNoteFraisIdOrderByDateDepenseAscIdAsc(note.getId()));
+        return new NoteFraisResponse(note, ligneRepo.findByNoteFraisIdOrderByDateDepenseAscIdAsc(note.getId()));
     }
 
     private static String normaliser(String texte) {

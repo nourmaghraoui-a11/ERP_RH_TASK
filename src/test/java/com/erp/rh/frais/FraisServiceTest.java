@@ -4,8 +4,8 @@ import com.erp.rh.commun.employe.Employe;
 import com.erp.rh.commun.employe.EmployeService;
 import com.erp.rh.commun.employe.RoleEmploye;
 import com.erp.rh.commun.exception.BusinessException;
-import com.erp.rh.simulation.ComptabiliteClient;
-import com.erp.rh.simulation.GestionProjetClient;
+import com.erp.rh.simulation.ComptabiliteSimulee;
+import com.erp.rh.simulation.GestionProjetSimulee;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -32,9 +32,9 @@ class FraisServiceTest {
     @Mock
     private EmployeService employeService;
     @Mock
-    private GestionProjetClient gestionProjet;
+    private GestionProjetSimulee gestionProjet;
     @Mock
-    private ComptabiliteClient comptabilite;
+    private ComptabiliteSimulee comptabilite;
 
     @InjectMocks
     private FraisService service;
@@ -87,7 +87,7 @@ class FraisServiceTest {
         NoteFraisResponse reponse = service.ajouterLigne(1L, new LigneFraisRequest(
                 LocalDate.now(), CategorieFrais.TRANSPORT, "Taxi aeroport", new BigDecimal("40.000"), null, null));
 
-        assertEquals(0, new BigDecimal("40.000").compareTo(reponse.note().montantTotal()));
+        assertEquals(0, new BigDecimal("40.000").compareTo(reponse.note().getMontantTotal()));
         verify(ligneRepo).save(any(LigneFrais.class));
     }
 
@@ -125,8 +125,8 @@ class FraisServiceTest {
 
         NoteFraisResponse reponse = service.approuver(1L, decision(2L, "OK"));
 
-        assertEquals(StatutNoteFrais.APPROUVEE, reponse.note().statut());
-        assertEquals(2L, n.getDecideParId());
+        assertEquals(StatutNoteFrais.APPROUVEE, reponse.note().getStatut());
+        assertEquals(2L, reponse.note().getDecideParId());
     }
 
     @Test
@@ -159,8 +159,8 @@ class FraisServiceTest {
 
         NoteFraisResponse reponse = service.validerComptabilite(7L, decision(3L, null));
 
-        assertEquals(StatutNoteFrais.VALIDEE, reponse.note().statut());
-        assertEquals("ECR-TEST", reponse.note().referenceComptable());
+        assertEquals(StatutNoteFrais.VALIDEE, reponse.note().getStatut());
+        assertEquals("ECR-TEST", reponse.note().getReferenceComptable());
         verify(gestionProjet).imputerFrais("PRJ-001", 7L, new BigDecimal("120.000"));
     }
 

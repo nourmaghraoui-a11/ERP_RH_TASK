@@ -3,5 +3,8 @@
 spring.datasource.url=jdbc:postgresql://localhost:5432/erp_rh
 spring.datasource.username=erp
 spring.datasource.password=changez-moi
-# Clé secrète JWT (minimum 32 caractères en HS256) — ou variable d'environnement JWT_SECRET
-erp.security.jwt.secret=changez-moi-cle-secrete-jwt-32-caracteres-min
+
+# --- Paie (facultatif) : taux modifiables, valeurs par défaut ci-dessous ---
+# erp.paie.taux-cnss-salarie=0.0918
+# erp.paie.taux-cnss-patronal=0.1657
+# erp.paie.taux-css=0.01
