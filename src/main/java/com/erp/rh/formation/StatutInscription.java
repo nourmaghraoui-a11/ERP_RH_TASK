@@ -1,5 +1,5 @@
 package com.erp.rh.formation;
 
 public enum StatutInscription {
-    INSCRIT, TERMINE, ANNULE
+    DEMANDEE, VALIDEE_MANAGER, INSCRIT, TERMINE, REFUSEE, ANNULE
 }

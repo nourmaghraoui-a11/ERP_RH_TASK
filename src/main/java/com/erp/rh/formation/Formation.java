@@ -1,6 +1,7 @@
 package com.erp.rh.formation;
 
 import jakarta.persistence.*;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 @Entity
@@ -28,6 +29,12 @@ public class Formation {
     @Column(name = "places_max", nullable = false)
     private Integer placesMax;
 
+    @Column(nullable = false, precision = 12, scale = 3)
+    private BigDecimal cout = BigDecimal.ZERO.setScale(3);
+
+    @Column(nullable = false)
+    private boolean actif = true;
+
     public Long getId() { return id; }
     public String getTitre() { return titre; }
     public void setTitre(String titre) { this.titre = titre; }
@@ -41,4 +48,8 @@ public class Formation {
     public void setDureeHeures(Integer d) { this.dureeHeures = d; }
     public Integer getPlacesMax() { return placesMax; }
     public void setPlacesMax(Integer p) { this.placesMax = p; }
+    public BigDecimal getCout() { return cout; }
+    public void setCout(BigDecimal cout) { this.cout = cout; }
+    public boolean isActif() { return actif; }
+    public void setActif(boolean actif) { this.actif = actif; }
 }

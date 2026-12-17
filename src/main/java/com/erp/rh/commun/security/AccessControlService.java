@@ -167,6 +167,34 @@ public class AccessControlService {
                 .orElse(true);
     }
 
+    public boolean peutDeciderFormation(Long inscriptionId) {
+        InscriptionFormation inscription = inscriptionRepository.findById(inscriptionId).orElse(null);
+        if (inscription == null) {
+            return true;
+        }
+        if (estSoiMeme(inscription.getEmployeId())) {
+            return false;
+        }
+        if (currentUserService.hasAnyRole(RoleEmploye.DIRECTION)) {
+            return true;
+        }
+        return estManagerDirectDe(inscription.getEmployeId());
+    }
+
+    public boolean peutRefuserFormation(Long inscriptionId) {
+        InscriptionFormation inscription = inscriptionRepository.findById(inscriptionId).orElse(null);
+        if (inscription == null) {
+            return true;
+        }
+        if (estSoiMeme(inscription.getEmployeId())) {
+            return false;
+        }
+        if (currentUserService.hasAnyRole(RoleEmploye.RH, RoleEmploye.DIRECTION)) {
+            return true;
+        }
+        return estManagerDirectDe(inscription.getEmployeId());
+    }
+
     public boolean estProprietaireNoteFrais(Long noteId) {
         return noteFraisRepository.findById(noteId)
                 .map(NoteFrais::getEmployeId)

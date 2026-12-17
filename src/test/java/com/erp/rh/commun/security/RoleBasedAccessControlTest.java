@@ -23,6 +23,7 @@ import com.erp.rh.paie.BulletinPaie;
 import com.erp.rh.paie.BulletinPaieRepository;
 import com.erp.rh.paie.PaieController;
 import com.erp.rh.paie.PaieService;
+import com.erp.rh.simulation.ComptabiliteSimulee;
 import com.erp.rh.simulation.GestionProjetSimulee;
 import com.erp.rh.simulation.JournalEchangeService;
 import com.erp.rh.simulation.SimulationController;
@@ -103,6 +104,8 @@ class RoleBasedAccessControlTest {
     private JournalEchangeService journalEchangeService;
     @MockitoBean
     private GestionProjetSimulee gestionProjetSimulee;
+    @MockitoBean
+    private ComptabiliteSimulee comptabiliteSimulee;
 
     @Test
     void employe_nePeutPasConsulterBulletinsOuDossierAutruiNiCreerEmploye() throws Exception {

@@ -1,5 +1,6 @@
 package com.erp.rh.formation;
 
+import com.erp.rh.commun.security.CurrentUserService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -12,9 +13,11 @@ import java.util.List;
 public class FormationController {
 
     private final FormationService service;
+    private final CurrentUserService currentUserService;
 
-    public FormationController(FormationService service) {
+    public FormationController(FormationService service, CurrentUserService currentUserService) {
         this.service = service;
+        this.currentUserService = currentUserService;
     }
 
     @PostMapping
@@ -47,11 +50,18 @@ public class FormationController {
         service.supprimer(id);
     }
 
+    @PostMapping("/{id}/demandes")
+    @ResponseStatus(HttpStatus.CREATED)
+    public InscriptionFormation demander(@PathVariable Long id,
+                                         @Valid @RequestBody(required = false) DemandeFormationRequest req) {
+        return service.demander(id, currentUserService.getCurrentEmployeId(), req == null ? null : req.motif());
+    }
+
     @PostMapping("/{id}/inscriptions")
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("@accessControl.estSoiMeme(#req.employeId()) or hasAnyRole('RH', 'DIRECTION')")
+    @PreAuthorize("@accessControl.estSoiMeme(#req.employeId())")
     public InscriptionFormation inscrire(@PathVariable Long id, @Valid @RequestBody InscriptionRequest req) {
-        return service.inscrire(id, req.employeId());
+        return service.demander(id, currentUserService.getCurrentEmployeId(), null);
     }
 
     @GetMapping("/{id}/inscriptions")
@@ -64,6 +74,30 @@ public class FormationController {
     @PreAuthorize("@accessControl.estSoiMemeOuManagerOuRh(#employeId)")
     public List<InscriptionFormation> inscriptionsDeEmploye(@PathVariable Long employeId) {
         return service.inscriptionsDeEmploye(employeId);
+    }
+
+    @PutMapping("/inscriptions/{inscriptionId}/valider-manager")
+    @PreAuthorize("hasAnyRole('MANAGER', 'DIRECTION') and @accessControl.peutDeciderFormation(#inscriptionId)")
+    public InscriptionFormation validerParManager(@PathVariable Long inscriptionId,
+                                                  @Valid @RequestBody(required = false) DecisionFormationRequest req) {
+        return service.validerParManager(
+                inscriptionId,
+                currentUserService.getCurrentEmployeId(),
+                req == null ? null : req.commentaire()
+        );
+    }
+
+    @PutMapping("/inscriptions/{inscriptionId}/refuser")
+    @PreAuthorize("hasAnyRole('MANAGER', 'RH', 'DIRECTION') and @accessControl.peutRefuserFormation(#inscriptionId)")
+    public InscriptionFormation refuser(@PathVariable Long inscriptionId,
+                                        @Valid @RequestBody DecisionFormationRequest req) {
+        return service.refuser(inscriptionId, currentUserService.getCurrentEmployeId(), req.commentaire());
+    }
+
+    @PutMapping("/inscriptions/{inscriptionId}/inscrire")
+    @PreAuthorize("hasAnyRole('RH', 'DIRECTION')")
+    public InscriptionFormation inscrireDefinitivement(@PathVariable Long inscriptionId) {
+        return service.inscrireApresBudget(inscriptionId, currentUserService.getCurrentEmployeId());
     }
 
     @PutMapping("/inscriptions/{inscriptionId}/terminer")
