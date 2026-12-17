@@ -69,6 +69,20 @@ public class PaieController {
         return service.trouver(id);
     }
 
+    @PutMapping("/bulletins/{id}/a-corriger")
+    @PreAuthorize("hasAnyRole('COMPTABILITE', 'DIRECTION')")
+    public BulletinPaie renvoyerACorriger(@PathVariable Long id,
+                                          @Valid @RequestBody DecisionBulletinRequest req) {
+        return service.renvoyerACorriger(id, req.commentaire(), currentUserService.getCurrentEmployeId());
+    }
+
+    @PutMapping("/bulletins/{id}/corriger")
+    @PreAuthorize("hasAnyRole('RH', 'DIRECTION')")
+    public BulletinPaie corriger(@PathVariable Long id,
+                                 @RequestParam(required = false) java.math.BigDecimal primeExceptionnelle) {
+        return service.corrigerEtRegenerer(id, primeExceptionnelle);
+    }
+
     @PutMapping("/bulletins/{id}/valider")
     @PreAuthorize("hasAnyRole('COMPTABILITE', 'DIRECTION')")
     public BulletinPaie valider(@PathVariable Long id) {

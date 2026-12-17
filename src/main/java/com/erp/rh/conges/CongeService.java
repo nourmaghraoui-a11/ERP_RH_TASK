@@ -3,11 +3,15 @@ package com.erp.rh.conges;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
+
 @Service
 @Transactional
 public class CongeService {
+
+    private static final int JOURS_ANNUELS = 25;
 
     private final DemandeCongeRepository repository;
 
@@ -20,12 +24,7 @@ public class CongeService {
             throw new CongeException("La date de fin doit être après la date de début.");
         }
 
-        List<DemandeConge> chevauchements = repository
-                .findByEmployeIdAndStatutAndDateDebutLessThanEqualAndDateFinGreaterThanEqual(
-                        req.employeId(), StatutConge.APPROUVE, req.dateFin(), req.dateDebut());
-        if (!chevauchements.isEmpty()) {
-            throw new CongeException("Un congé approuvé existe déjà sur cette période.");
-        }
+        verifierAbsenceChevauchement(req.employeId(), req.dateDebut(), req.dateFin(), null);
         verifierSoldeSuffisant(req.employeId(), req.typeConge(), req.dateDebut(), req.dateFin());
 
         DemandeConge demande = new DemandeConge();
@@ -66,7 +65,8 @@ public class CongeService {
     }
 
     public DemandeConge annuler(Long id) {
-        DemandeConge demande = trouver(id);
+        DemandeConge demande = repository.findByIdForUpdate(id)
+                .orElseThrow(() -> new CongeIntrouvableException("Demande de congé introuvable : " + id));
         if (demande.getStatut() == StatutConge.REFUSE || demande.getStatut() == StatutConge.ANNULE) {
             throw new CongeException("Cette demande ne peut plus être annulée.");
         }
@@ -75,11 +75,14 @@ public class CongeService {
     }
 
     private DemandeConge decider(Long id, StatutConge nouveauStatut, String commentaire) {
-        DemandeConge demande = trouver(id);
+        DemandeConge demande = repository.findByIdForUpdate(id)
+                .orElseThrow(() -> new CongeIntrouvableException("Demande de congé introuvable : " + id));
         if (demande.getStatut() != StatutConge.EN_ATTENTE) {
             throw new CongeException("Seule une demande EN_ATTENTE peut être traitée.");
         }
         if (nouveauStatut == StatutConge.APPROUVE) {
+            verifierAbsenceChevauchement(demande.getEmployeId(),
+                    demande.getDateDebut(), demande.getDateFin(), demande.getId());
             verifierSoldeSuffisant(demande.getEmployeId(), demande.getTypeConge(),
                     demande.getDateDebut(), demande.getDateFin());
         }
@@ -87,29 +90,53 @@ public class CongeService {
         demande.setCommentaireManager(commentaire);
         return demande;
     }
-    private static final int JOURS_ANNUELS = 25;
 
     @Transactional(readOnly = true)
     public SoldeCongeResponse solde(Long employeId, int annee) {
         long pris = repository.findByEmployeId(employeId).stream()
                 .filter(d -> d.getStatut() == StatutConge.APPROUVE)
                 .filter(d -> d.getTypeConge() == TypeConge.ANNUEL)
-                .filter(d -> d.getDateDebut().getYear() == annee)
-                .mapToLong(d -> ChronoUnit.DAYS.between(d.getDateDebut(), d.getDateFin()) + 1)
+                .mapToLong(d -> joursDansAnnee(d.getDateDebut(), d.getDateFin(), annee))
                 .sum();
         return new SoldeCongeResponse(employeId, annee, JOURS_ANNUELS, pris, JOURS_ANNUELS - pris);
     }
 
+    private void verifierAbsenceChevauchement(Long employeId, LocalDate debut, LocalDate fin, Long demandeExclueId) {
+        List<DemandeConge> chevauchements = repository
+                .findByEmployeIdAndStatutAndDateDebutLessThanEqualAndDateFinGreaterThanEqual(
+                        employeId, StatutConge.APPROUVE, fin, debut)
+                .stream()
+                .filter(d -> demandeExclueId == null || !demandeExclueId.equals(d.getId()))
+                .toList();
+        if (!chevauchements.isEmpty()) {
+            throw new CongeException("Un congé approuvé existe déjà sur cette période.");
+        }
+    }
+
     private void verifierSoldeSuffisant(Long employeId, TypeConge typeConge,
-                                        java.time.LocalDate dateDebut, java.time.LocalDate dateFin) {
+                                        LocalDate dateDebut, LocalDate dateFin) {
         if (typeConge != TypeConge.ANNUEL) {
             return;
         }
-        long joursDemandes = ChronoUnit.DAYS.between(dateDebut, dateFin) + 1;
-        SoldeCongeResponse soldeActuel = solde(employeId, dateDebut.getYear());
-        if (joursDemandes > soldeActuel.joursRestants()) {
-            throw new CongeException("Solde de congés insuffisant : " + soldeActuel.joursRestants()
-                    + " jour(s) restant(s) pour " + joursDemandes + " jour(s) demandé(s).");
+        for (int annee = dateDebut.getYear(); annee <= dateFin.getYear(); annee++) {
+            long joursAnnee = joursDansAnnee(dateDebut, dateFin, annee);
+            if (joursAnnee <= 0) {
+                continue;
+            }
+            SoldeCongeResponse soldeAnnee = solde(employeId, annee);
+            if (joursAnnee > soldeAnnee.joursRestants()) {
+                throw new CongeException("Solde de congés insuffisant pour " + annee + " : "
+                        + soldeAnnee.joursRestants() + " jour(s) restant(s) pour "
+                        + joursAnnee + " jour(s) demandé(s).");
+            }
         }
+    }
+
+    private static long joursDansAnnee(LocalDate dateDebut, LocalDate dateFin, int annee) {
+        LocalDate debutAnnee = LocalDate.of(annee, 1, 1);
+        LocalDate finAnnee = LocalDate.of(annee, 12, 31);
+        LocalDate debut = dateDebut.isAfter(debutAnnee) ? dateDebut : debutAnnee;
+        LocalDate fin = dateFin.isBefore(finAnnee) ? dateFin : finAnnee;
+        return fin.isBefore(debut) ? 0 : ChronoUnit.DAYS.between(debut, fin) + 1;
     }
 }

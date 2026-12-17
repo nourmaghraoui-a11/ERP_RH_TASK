@@ -5,6 +5,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -68,16 +69,73 @@ class CongeServiceTest {
         dejaPris.setDateFin(LocalDate.of(2026, 7, 22)); // 22 jours pris
 
         DemandeConge enAttente = new DemandeConge();
+        ReflectionTestUtils.setField(enAttente, "id", 2L);
         enAttente.setEmployeId(1L);
         enAttente.setTypeConge(TypeConge.ANNUEL);
         enAttente.setStatut(StatutConge.EN_ATTENTE);
         enAttente.setDateDebut(LocalDate.of(2026, 9, 1));
         enAttente.setDateFin(LocalDate.of(2026, 9, 5)); // 5 jours > 3 restants
 
-        when(repository.findById(2L)).thenReturn(Optional.of(enAttente));
+        when(repository.findByIdForUpdate(2L)).thenReturn(Optional.of(enAttente));
+        when(repository.findByEmployeIdAndStatutAndDateDebutLessThanEqualAndDateFinGreaterThanEqual(
+                any(), any(), any(), any())).thenReturn(List.of());
         when(repository.findByEmployeId(1L)).thenReturn(List.of(dejaPris, enAttente));
 
         assertThrows(CongeException.class, () -> service.approuver(2L, "OK"));
         assertEquals(StatutConge.EN_ATTENTE, enAttente.getStatut());
+    }
+
+    @Test
+    void approuver_chevauchementDetecteALApprobation_leveCongeException() {
+        DemandeConge dejaApprouve = new DemandeConge();
+        ReflectionTestUtils.setField(dejaApprouve, "id", 1L);
+        dejaApprouve.setEmployeId(1L);
+        dejaApprouve.setStatut(StatutConge.APPROUVE);
+
+        DemandeConge enAttente = new DemandeConge();
+        ReflectionTestUtils.setField(enAttente, "id", 2L);
+        enAttente.setEmployeId(1L);
+        enAttente.setTypeConge(TypeConge.ANNUEL);
+        enAttente.setStatut(StatutConge.EN_ATTENTE);
+        enAttente.setDateDebut(LocalDate.of(2026, 9, 1));
+        enAttente.setDateFin(LocalDate.of(2026, 9, 5));
+
+        when(repository.findByIdForUpdate(2L)).thenReturn(Optional.of(enAttente));
+        when(repository.findByEmployeIdAndStatutAndDateDebutLessThanEqualAndDateFinGreaterThanEqual(
+                1L, StatutConge.APPROUVE, enAttente.getDateFin(), enAttente.getDateDebut()))
+                .thenReturn(List.of(dejaApprouve));
+
+        assertThrows(CongeException.class, () -> service.approuver(2L, "OK"));
+        assertEquals(StatutConge.EN_ATTENTE, enAttente.getStatut());
+    }
+
+    @Test
+    void approuver_doubleDecision_leveCongeException() {
+        DemandeConge dejaApprouve = new DemandeConge();
+        ReflectionTestUtils.setField(dejaApprouve, "id", 2L);
+        dejaApprouve.setStatut(StatutConge.APPROUVE);
+        when(repository.findByIdForUpdate(2L)).thenReturn(Optional.of(dejaApprouve));
+
+        assertThrows(CongeException.class, () -> service.approuver(2L, "Double validation"));
+    }
+
+    @Test
+    void solde_congeAChevalSurDeuxAnnees_decoupeParAnneeCivile() {
+        DemandeConge aCheval = new DemandeConge();
+        aCheval.setEmployeId(1L);
+        aCheval.setTypeConge(TypeConge.ANNUEL);
+        aCheval.setStatut(StatutConge.APPROUVE);
+        aCheval.setDateDebut(LocalDate.of(2026, 12, 28));
+        aCheval.setDateFin(LocalDate.of(2027, 1, 3)); // 4 jours en 2026 + 3 jours en 2027
+
+        when(repository.findByEmployeId(1L)).thenReturn(List.of(aCheval));
+
+        SoldeCongeResponse solde2026 = service.solde(1L, 2026);
+        SoldeCongeResponse solde2027 = service.solde(1L, 2027);
+
+        assertEquals(4L, solde2026.joursPris());
+        assertEquals(21L, solde2026.joursRestants());
+        assertEquals(3L, solde2027.joursPris());
+        assertEquals(22L, solde2027.joursRestants());
     }
 }

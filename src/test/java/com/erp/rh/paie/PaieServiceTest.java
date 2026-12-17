@@ -207,4 +207,54 @@ class PaieServiceTest {
         verify(fraisService).libererDeLaPaie(5L);
         verify(bulletinRepo).delete(b);
     }
+
+    @Test
+    void renvoyerACorriger_passeACorrigerAvecHistorique() {
+        BulletinPaie b = bulletin(5L, StatutBulletin.BROUILLON);
+        when(bulletinRepo.findById(5L)).thenReturn(Optional.of(b));
+
+        BulletinPaie res = service.renvoyerACorriger(5L, "Heures d'absence erronées", 3L);
+
+        assertEquals(StatutBulletin.A_CORRIGER, res.getStatut());
+        assertEquals("Heures d'absence erronées", res.getCommentaireCorrection());
+        assertEquals(3L, res.getDecideParId());
+        assertNotNull(res.getDateDecision());
+    }
+
+    @Test
+    void renvoyerACorriger_sansCommentaireOuSurValide_leveBusinessException() {
+        assertThrows(BusinessException.class, () -> service.renvoyerACorriger(5L, " ", 3L));
+
+        when(bulletinRepo.findById(5L)).thenReturn(Optional.of(bulletin(5L, StatutBulletin.VALIDE)));
+        assertThrows(BusinessException.class, () -> service.renvoyerACorriger(5L, "Motif", 3L));
+    }
+
+    @Test
+    void corrigerEtRegenerer_recalculeEtRepasseEnBrouillon() {
+        BulletinPaie b = bulletin(5L, StatutBulletin.A_CORRIGER);
+        b.setCommentaireCorrection("Prime oubliée");
+        when(bulletinRepo.findById(5L)).thenReturn(Optional.of(b));
+        when(profilRepo.findByEmployeId(10L)).thenReturn(Optional.of(profil()));
+        when(congeRepo.findByEmployeIdAndStatut(10L, StatutConge.APPROUVE)).thenReturn(List.of());
+        when(fraisService.montantARembourser(10L)).thenReturn(BigDecimal.ZERO);
+
+        BulletinPaie res = service.corrigerEtRegenerer(5L, new BigDecimal("200.000"));
+
+        assertEquals(StatutBulletin.BROUILLON, res.getStatut());
+        assertEquals("Prime oubliée", res.getCommentaireCorrection());
+        assertEquals(0, new BigDecimal("3200.000").compareTo(res.getSalaireBrut()));
+        verify(fraisService).libererDeLaPaie(5L);
+        verify(fraisService).reserverPourPaie(10L, 5L);
+    }
+
+    @Test
+    void supprimer_aCorriger_estAutoriseEtLibereFrais() {
+        BulletinPaie b = bulletin(5L, StatutBulletin.A_CORRIGER);
+        when(bulletinRepo.findById(5L)).thenReturn(Optional.of(b));
+
+        service.supprimer(5L);
+
+        verify(fraisService).libererDeLaPaie(5L);
+        verify(bulletinRepo).delete(b);
+    }
 }

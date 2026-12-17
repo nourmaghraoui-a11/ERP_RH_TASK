@@ -125,6 +125,39 @@ public class PaieService {
 
     // ------------------------------------------------------------------ Cycle de vie du bulletin
 
+    /** BROUILLON -> A_CORRIGER : la comptabilité renvoie le bulletin aux RH avec un motif obligatoire. */
+    public BulletinPaie renvoyerACorriger(Long id, String commentaire, Long decideurId) {
+        if (commentaire == null || commentaire.isBlank()) {
+            throw new BusinessException("Un commentaire est obligatoire pour renvoyer un bulletin à corriger.");
+        }
+        BulletinPaie b = trouver(id);
+        if (b.getStatut() != StatutBulletin.BROUILLON) {
+            throw new BusinessException("Seul un bulletin BROUILLON peut être renvoyé à corriger.");
+        }
+        b.setStatut(StatutBulletin.A_CORRIGER);
+        b.setCommentaireCorrection(commentaire.trim());
+        b.setDecideParId(decideurId);
+        b.setDateDecision(LocalDate.now());
+        return b;
+    }
+
+    /** A_CORRIGER -> BROUILLON : les RH recalculent et régénèrent le bulletin corrigé. */
+    public BulletinPaie corrigerEtRegenerer(Long id, BigDecimal primeExceptionnelle) {
+        BulletinPaie b = trouver(id);
+        if (b.getStatut() != StatutBulletin.A_CORRIGER) {
+            throw new BusinessException("Seul un bulletin A_CORRIGER peut être corrigé et régénéré.");
+        }
+        ProfilSalarial profil = trouverProfil(b.getEmployeId());
+        YearMonth periode = YearMonth.of(b.getAnnee(), b.getMois());
+
+        fraisService.libererDeLaPaie(b.getId());
+        appliquerCalcul(b, profil, periode, primeExceptionnelle);
+        b.setStatut(StatutBulletin.BROUILLON);
+        b.setDateGeneration(LocalDate.now());
+        fraisService.reserverPourPaie(b.getEmployeId(), b.getId());
+        return b;
+    }
+
     /** BROUILLON -> VALIDE : envoie l'écriture à la comptabilité (simulée). */
     public BulletinPaie valider(Long id) {
         BulletinPaie b = trouver(id);
@@ -156,10 +189,10 @@ public class PaieService {
         return b;
     }
 
-    /** Supprime un bulletin BROUILLON (pour le régénérer) et libère les notes de frais qu'il réservait. */
+    /** Supprime un bulletin BROUILLON ou A_CORRIGER et libère les notes de frais qu'il réservait. */
     public void supprimer(Long id) {
         BulletinPaie b = trouver(id);
-        if (b.getStatut() != StatutBulletin.BROUILLON) {
+        if (b.getStatut() != StatutBulletin.BROUILLON && b.getStatut() != StatutBulletin.A_CORRIGER) {
             throw new BusinessException("Un bulletin VALIDE ou PAYE ne peut plus être supprimé.");
         }
         fraisService.libererDeLaPaie(id);
@@ -209,6 +242,19 @@ public class PaieService {
 
     private BulletinPaie creerBulletin(ProfilSalarial profil, YearMonth periode, BigDecimal primeExceptionnelle) {
         Long employeId = profil.getEmployeId();
+        BulletinPaie b = new BulletinPaie();
+        b.setEmployeId(employeId);
+        b.setAnnee(periode.getYear());
+        b.setMois(periode.getMonthValue());
+        appliquerCalcul(b, profil, periode, primeExceptionnelle);
+        BulletinPaie saved = bulletinRepo.save(b);
+
+        fraisService.reserverPourPaie(employeId, saved.getId());
+        return saved;
+    }
+
+    private void appliquerCalcul(BulletinPaie b, ProfilSalarial profil, YearMonth periode, BigDecimal primeExceptionnelle) {
+        Long employeId = profil.getEmployeId();
         int joursAbsence = joursSansSolde(employeId, periode);
         BigDecimal frais = fraisService.montantARembourser(employeId);
         BigDecimal prime = primeExceptionnelle == null ? BigDecimal.ZERO.setScale(3) : primeExceptionnelle;
@@ -217,10 +263,6 @@ public class PaieService {
                 profil.getSalaireBrutBase(), profil.getPrimesFixes(), prime, joursAbsence,
                 profil.isChefDeFamille(), profil.getNombreEnfants(), frais));
 
-        BulletinPaie b = new BulletinPaie();
-        b.setEmployeId(employeId);
-        b.setAnnee(periode.getYear());
-        b.setMois(periode.getMonthValue());
         b.setSalaireBase(profil.getSalaireBrutBase());
         b.setPrimesFixes(profil.getPrimesFixes());
         b.setPrimeExceptionnelle(prime);
@@ -234,10 +276,6 @@ public class PaieService {
         b.setNetAPayer(r.netAPayer());
         b.setChargesPatronales(r.chargesPatronales());
         b.setCoutEmployeur(r.coutEmployeur());
-        BulletinPaie saved = bulletinRepo.save(b);
-
-        fraisService.reserverPourPaie(employeId, saved.getId());
-        return saved;
     }
 
     private void verifierEligibilite(Employe employe, YearMonth periode) {
