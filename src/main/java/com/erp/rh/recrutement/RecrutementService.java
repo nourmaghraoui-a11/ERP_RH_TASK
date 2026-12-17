@@ -2,6 +2,7 @@ package com.erp.rh.recrutement;
 
 import com.erp.rh.commun.employe.Employe;
 import com.erp.rh.commun.employe.EmployeRequest;
+import com.erp.rh.commun.employe.EmployeResponse;
 import com.erp.rh.commun.employe.EmployeService;
 import com.erp.rh.commun.employe.RoleEmploye;
 import com.erp.rh.commun.employe.StatutEmploye;
@@ -9,22 +10,33 @@ import com.erp.rh.commun.exception.BusinessException;
 import com.erp.rh.commun.exception.ConflictException;
 import com.erp.rh.commun.exception.ResourceNotFoundException;
 import com.erp.rh.dossier.DossierEmploye;
+import com.erp.rh.dossier.DossierEmployeResponse;
 import com.erp.rh.dossier.DossierRequest;
 import com.erp.rh.dossier.DossierService;
 import com.erp.rh.integration.IntegrationService;
 import com.erp.rh.integration.ParcoursIntegration;
 import com.erp.rh.integration.ParcoursIntegrationRequest;
+import com.erp.rh.integration.ParcoursIntegrationResponse;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 @Service
 @Transactional
 public class RecrutementService {
 
     private static final int DUREE_INTEGRATION_PAR_DEFAUT_JOURS = 30;
+    private static final Map<StatutCandidature, Set<StatutCandidature>> TRANSITIONS_CANDIDATURE = Map.of(
+            StatutCandidature.RECUE, Set.of(StatutCandidature.PRESELECTIONNEE, StatutCandidature.REFUSEE, StatutCandidature.RETIREE),
+            StatutCandidature.PRESELECTIONNEE, Set.of(StatutCandidature.ENTRETIEN, StatutCandidature.OFFRE_ENVOYEE, StatutCandidature.REFUSEE, StatutCandidature.RETIREE),
+            StatutCandidature.ENTRETIEN, Set.of(StatutCandidature.OFFRE_ENVOYEE, StatutCandidature.REFUSEE, StatutCandidature.RETIREE),
+            StatutCandidature.OFFRE_ENVOYEE, Set.of(StatutCandidature.OFFRE_ACCEPTEE, StatutCandidature.OFFRE_REFUSEE, StatutCandidature.RETIREE),
+            StatutCandidature.OFFRE_ACCEPTEE, Set.of(StatutCandidature.CONTRAT_SIGNE, StatutCandidature.RETIREE)
+    );
 
     private final OffreEmploiRepository offreRepo;
     private final CandidatRepository candidatRepo;
@@ -85,20 +97,62 @@ public class RecrutementService {
     public OffreEmploi modifierOffre(Long id, OffreEmploiRequest req) {
         validerFourchetteSalaire(req);
         OffreEmploi offre = trouverOffre(id);
-        if (offre.getStatut() == StatutOffre.FERMEE || offre.getStatut() == StatutOffre.POURVUE) {
-            throw new BusinessException("Une offre fermée ou pourvue ne peut plus être modifiée.");
+        if (offre.getStatut() != StatutOffre.BROUILLON
+                && offre.getStatut() != StatutOffre.REJETEE
+                && offre.getStatut() != StatutOffre.SUSPENDUE) {
+            throw new BusinessException("Seule une offre BROUILLON, REJETEE ou SUSPENDUE peut être modifiée.");
         }
         if (req.responsableId() != null) {
             employeService.trouver(req.responsableId());
         }
         appliquerOffre(offre, req);
+        if (offre.getStatut() == StatutOffre.REJETEE) {
+            offre.setStatut(StatutOffre.BROUILLON);
+        }
+        return offre;
+    }
+
+    public OffreEmploi soumettreOffre(Long id) {
+        OffreEmploi offre = trouverOffre(id);
+        if (offre.getStatut() != StatutOffre.BROUILLON) {
+            throw new BusinessException("Seule une demande BROUILLON peut être soumise à la direction.");
+        }
+        offre.setStatut(StatutOffre.SOUMISE);
+        offre.setDateSoumission(LocalDate.now());
+        return offre;
+    }
+
+    public OffreEmploi approuverOffre(Long id, String commentaire, Long decideurId) {
+        OffreEmploi offre = trouverOffre(id);
+        if (offre.getStatut() != StatutOffre.SOUMISE) {
+            throw new BusinessException("Seule une demande SOUMISE peut être approuvée par la direction.");
+        }
+        offre.setStatut(StatutOffre.APPROUVEE);
+        offre.setCommentaireDirection(commentaire);
+        offre.setDateDecisionDirection(LocalDate.now());
+        offre.setDecideParId(decideurId);
+        return offre;
+    }
+
+    public OffreEmploi rejeterOffre(Long id, String commentaire, Long decideurId) {
+        if (commentaire == null || commentaire.isBlank()) {
+            throw new BusinessException("Un motif est obligatoire pour rejeter une demande de recrutement.");
+        }
+        OffreEmploi offre = trouverOffre(id);
+        if (offre.getStatut() != StatutOffre.SOUMISE) {
+            throw new BusinessException("Seule une demande SOUMISE peut être rejetée par la direction.");
+        }
+        offre.setStatut(StatutOffre.REJETEE);
+        offre.setCommentaireDirection(commentaire.trim());
+        offre.setDateDecisionDirection(LocalDate.now());
+        offre.setDecideParId(decideurId);
         return offre;
     }
 
     public OffreEmploi publierOffre(Long id) {
         OffreEmploi offre = trouverOffre(id);
-        if (offre.getStatut() != StatutOffre.BROUILLON && offre.getStatut() != StatutOffre.SUSPENDUE) {
-            throw new BusinessException("Seule une offre BROUILLON ou SUSPENDUE peut être publiée.");
+        if (offre.getStatut() != StatutOffre.APPROUVEE && offre.getStatut() != StatutOffre.SUSPENDUE) {
+            throw new BusinessException("Seule une offre APPROUVEE par la direction (ou SUSPENDUE) peut être publiée.");
         }
         offre.setStatut(StatutOffre.PUBLIEE);
         if (offre.getDatePublication() == null) {
@@ -187,8 +241,10 @@ public class RecrutementService {
             throw new BusinessException("Utilisez l'endpoint d'embauche pour passer une candidature à EMBAUCHEE.");
         }
         Candidature c = trouverCandidature(candidatureId);
-        if (c.getStatut() == StatutCandidature.EMBAUCHEE) {
-            throw new BusinessException("Une candidature embauchée ne peut plus changer de statut.");
+        Set<StatutCandidature> ciblesAutorisees = TRANSITIONS_CANDIDATURE.getOrDefault(c.getStatut(), Set.of());
+        if (!ciblesAutorisees.contains(nouveauStatut)) {
+            throw new BusinessException("Transition de candidature interdite : "
+                    + c.getStatut() + " -> " + nouveauStatut);
         }
         c.setStatut(nouveauStatut);
         if (commentaire != null && !commentaire.isBlank()) {
@@ -258,12 +314,16 @@ public class RecrutementService {
         if (candidature.getStatut() == StatutCandidature.EMBAUCHEE) {
             throw new ConflictException("Ce candidat a déjà été embauché pour cette candidature.");
         }
-        if (candidature.getStatut() == StatutCandidature.REFUSEE
-                || candidature.getStatut() == StatutCandidature.RETIREE) {
-            throw new BusinessException("Impossible d'embaucher une candidature au statut " + candidature.getStatut());
+        if (candidature.getStatut() != StatutCandidature.CONTRAT_SIGNE) {
+            throw new BusinessException("L'embauche nécessite une offre acceptée et un contrat signé (statut actuel : "
+                    + candidature.getStatut() + ").");
         }
 
         OffreEmploi offre = trouverOffre(candidature.getOffreId());
+        if (offre.getStatut() != StatutOffre.PUBLIEE) {
+            throw new BusinessException("L'embauche est impossible : l'offre n'est pas PUBLIEE (statut actuel : "
+                    + offre.getStatut() + ").");
+        }
         Candidat candidat = trouverCandidat(candidature.getCandidatId());
 
         String emailPro = (req.emailProfessionnel() != null && !req.emailProfessionnel().isBlank())
@@ -323,7 +383,12 @@ public class RecrutementService {
             offre.setDateCloture(LocalDate.now());
         }
 
-        return new EmbaucheResponse(candidature, employe, dossier, integration);
+        return new EmbaucheResponse(
+                CandidatureResponse.depuis(candidature),
+                EmployeResponse.depuis(employe),
+                DossierEmployeResponse.depuis(dossier),
+                integration == null ? null : ParcoursIntegrationResponse.depuis(integration)
+        );
     }
 
     private void validerFourchetteSalaire(OffreEmploiRequest req) {

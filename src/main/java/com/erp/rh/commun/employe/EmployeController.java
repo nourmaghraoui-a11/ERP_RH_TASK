@@ -2,6 +2,7 @@ package com.erp.rh.commun.employe;
 
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -18,28 +19,35 @@ public class EmployeController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Employe creer(@Valid @RequestBody EmployeRequest req) {
-        return service.creer(req);
+    @PreAuthorize("hasAnyRole('RH', 'DIRECTION')")
+    public EmployeResponse creer(@Valid @RequestBody EmployeRequest req) {
+        return EmployeResponse.depuis(service.creer(req));
     }
 
     @GetMapping
-    public List<Employe> lister(@RequestParam(required = false) String departement,
-                                @RequestParam(required = false) StatutEmploye statut) {
-        return service.lister(departement, statut);
+    @PreAuthorize("hasAnyRole('RH', 'DIRECTION', 'MANAGER', 'COMPTABILITE')")
+    public List<EmployeResponse> lister(@RequestParam(required = false) String departement,
+                                        @RequestParam(required = false) StatutEmploye statut) {
+        return service.lister(departement, statut).stream()
+                .map(EmployeResponse::depuis)
+                .toList();
     }
 
     @GetMapping("/{id}")
-    public Employe trouver(@PathVariable Long id) {
-        return service.trouver(id);
+    @PreAuthorize("hasAnyRole('RH', 'DIRECTION', 'COMPTABILITE') or @accessControl.estSoiMemeOuSubordonne(#id)")
+    public EmployeResponse trouver(@PathVariable Long id) {
+        return EmployeResponse.depuis(service.trouver(id));
     }
 
     @PutMapping("/{id}")
-    public Employe modifier(@PathVariable Long id, @Valid @RequestBody EmployeRequest req) {
-        return service.modifier(id, req);
+    @PreAuthorize("hasAnyRole('RH', 'DIRECTION')")
+    public EmployeResponse modifier(@PathVariable Long id, @Valid @RequestBody EmployeRequest req) {
+        return EmployeResponse.depuis(service.modifier(id, req));
     }
 
     @PutMapping("/{id}/statut")
-    public Employe changerStatut(@PathVariable Long id, @RequestParam StatutEmploye statut) {
-        return service.changerStatut(id, statut);
+    @PreAuthorize("hasAnyRole('RH', 'DIRECTION')")
+    public EmployeResponse changerStatut(@PathVariable Long id, @RequestParam StatutEmploye statut) {
+        return EmployeResponse.depuis(service.changerStatut(id, statut));
     }
 }

@@ -1,5 +1,5 @@
 package com.erp.rh.recrutement;
 
 public enum StatutOffre {
-    BROUILLON, PUBLIEE, SUSPENDUE, POURVUE, FERMEE
+    BROUILLON, SOUMISE, APPROUVEE, REJETEE, PUBLIEE, SUSPENDUE, POURVUE, FERMEE
 }

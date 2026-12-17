@@ -18,5 +18,14 @@ public record EmployeRequest(
         @NotNull LocalDate dateEmbauche,
         Long managerId,
         RoleEmploye role,
-        StatutEmploye statut
-) {}
+        StatutEmploye statut,
+        @Size(min = 6, max = 100) String motDePasse
+) {
+    public EmployeRequest(String matricule, String nom, String prenom, String email,
+                          String telephone, String poste, String departement,
+                          LocalDate dateEmbauche, Long managerId,
+                          RoleEmploye role, StatutEmploye statut) {
+        this(matricule, nom, prenom, email, telephone, poste, departement,
+                dateEmbauche, managerId, role, statut, null);
+    }
+}
