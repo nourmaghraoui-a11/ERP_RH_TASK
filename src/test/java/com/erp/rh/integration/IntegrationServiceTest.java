@@ -104,4 +104,58 @@ class IntegrationServiceTest {
         assertEquals(1, prog.tachesObligatoiresRestantes());
         assertEquals(50, prog.pourcentage());
     }
+
+    @Test
+    void evaluerPeriodeEssai_validee_confirmeEmployeEtTermineParcours() {
+        ParcoursIntegration parcours = new ParcoursIntegration();
+        parcours.setEmployeId(10L);
+        parcours.setStatut(StatutIntegration.EN_COURS);
+        when(parcoursRepo.findById(1L)).thenReturn(Optional.of(parcours));
+        when(tacheRepo.countByParcoursIdAndObligatoireTrueAndStatutNot(1L, StatutTache.TERMINEE)).thenReturn(0L);
+
+        ParcoursIntegration res = service.evaluerPeriodeEssai(
+                1L, new EvaluationPeriodeEssaiRequest(DecisionPeriodeEssai.VALIDEE, "Très bon démarrage"), 2L);
+
+        assertEquals(StatutIntegration.TERMINE, res.getStatut());
+        assertEquals(DecisionPeriodeEssai.VALIDEE, res.getDecisionPeriodeEssai());
+        assertEquals(2L, res.getEvaluateurId());
+        verify(employeService).changerStatut(10L, StatutEmploye.ACTIF);
+    }
+
+    @Test
+    void evaluerPeriodeEssai_nonValideeSansCommentaire_leveBusinessException() {
+        ParcoursIntegration parcours = new ParcoursIntegration();
+        parcours.setEmployeId(10L);
+        parcours.setStatut(StatutIntegration.EN_COURS);
+        when(parcoursRepo.findById(1L)).thenReturn(Optional.of(parcours));
+
+        assertThrows(BusinessException.class, () -> service.evaluerPeriodeEssai(
+                1L, new EvaluationPeriodeEssaiRequest(DecisionPeriodeEssai.NON_VALIDEE, " "), 2L));
+    }
+
+    @Test
+    void evaluerPeriodeEssai_nonValidee_passeEmployeInactif() {
+        ParcoursIntegration parcours = new ParcoursIntegration();
+        parcours.setEmployeId(10L);
+        parcours.setStatut(StatutIntegration.EN_COURS);
+        when(parcoursRepo.findById(1L)).thenReturn(Optional.of(parcours));
+
+        ParcoursIntegration res = service.evaluerPeriodeEssai(
+                1L, new EvaluationPeriodeEssaiRequest(DecisionPeriodeEssai.NON_VALIDEE, "Objectifs non atteints"), 2L);
+
+        assertEquals(StatutIntegration.NON_CONFIRME, res.getStatut());
+        assertEquals(DecisionPeriodeEssai.NON_VALIDEE, res.getDecisionPeriodeEssai());
+        verify(employeService).changerStatut(10L, StatutEmploye.INACTIF);
+    }
+
+    @Test
+    void evaluerPeriodeEssai_parcoursDejaTermine_leveBusinessException() {
+        ParcoursIntegration parcours = new ParcoursIntegration();
+        parcours.setEmployeId(10L);
+        parcours.setStatut(StatutIntegration.TERMINE);
+        when(parcoursRepo.findById(1L)).thenReturn(Optional.of(parcours));
+
+        assertThrows(BusinessException.class, () -> service.evaluerPeriodeEssai(
+                1L, new EvaluationPeriodeEssaiRequest(DecisionPeriodeEssai.VALIDEE, "OK"), 2L));
+    }
 }

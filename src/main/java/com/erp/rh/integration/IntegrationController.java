@@ -1,5 +1,6 @@
 package com.erp.rh.integration;
 
+import com.erp.rh.commun.security.CurrentUserService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -12,9 +13,11 @@ import java.util.List;
 public class IntegrationController {
 
     private final IntegrationService service;
+    private final CurrentUserService currentUserService;
 
-    public IntegrationController(IntegrationService service) {
+    public IntegrationController(IntegrationService service, CurrentUserService currentUserService) {
         this.service = service;
+        this.currentUserService = currentUserService;
     }
 
     @PostMapping
@@ -67,6 +70,13 @@ public class IntegrationController {
                                                  @PathVariable Long tacheId,
                                                  @RequestParam StatutTache statut) {
         return service.changerStatutTache(id, tacheId, statut);
+    }
+
+    @PutMapping("/{id}/evaluer-essai")
+    @PreAuthorize("hasAnyRole('MANAGER', 'DIRECTION') and @accessControl.peutEvaluerIntegration(#id)")
+    public ParcoursIntegration evaluerPeriodeEssai(@PathVariable Long id,
+                                                   @Valid @RequestBody EvaluationPeriodeEssaiRequest req) {
+        return service.evaluerPeriodeEssai(id, req, currentUserService.getCurrentEmployeId());
     }
 
     @PutMapping("/{id}/terminer")

@@ -206,4 +206,18 @@ public class AccessControlService {
         return estSoiMemeOuSubordonne(parcours.getEmployeId())
                 || estSoiMeme(parcours.getTuteurId());
     }
+
+    public boolean peutEvaluerIntegration(Long parcoursId) {
+        ParcoursIntegration parcours = integrationRepository.findById(parcoursId).orElse(null);
+        if (parcours == null) {
+            return true;
+        }
+        if (estSoiMeme(parcours.getEmployeId())) {
+            return false;
+        }
+        if (currentUserService.hasAnyRole(RoleEmploye.DIRECTION)) {
+            return true;
+        }
+        return estManagerDirectDe(parcours.getEmployeId());
+    }
 }

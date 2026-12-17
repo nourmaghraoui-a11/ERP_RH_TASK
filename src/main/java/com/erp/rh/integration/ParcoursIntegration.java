@@ -33,6 +33,19 @@ public class ParcoursIntegration {
     @Column(length = 1000)
     private String commentaire;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "decision_periode_essai", length = 20)
+    private DecisionPeriodeEssai decisionPeriodeEssai;
+
+    @Column(name = "date_evaluation_essai")
+    private LocalDate dateEvaluationEssai;
+
+    @Column(name = "evaluateur_id")
+    private Long evaluateurId;
+
+    @Column(name = "commentaire_evaluation", length = 1000)
+    private String commentaireEvaluation;
+
     public Long getId() { return id; }
     public Long getEmployeId() { return employeId; }
     public void setEmployeId(Long employeId) { this.employeId = employeId; }
@@ -48,4 +61,12 @@ public class ParcoursIntegration {
     public void setStatut(StatutIntegration statut) { this.statut = statut; }
     public String getCommentaire() { return commentaire; }
     public void setCommentaire(String commentaire) { this.commentaire = commentaire; }
+    public DecisionPeriodeEssai getDecisionPeriodeEssai() { return decisionPeriodeEssai; }
+    public void setDecisionPeriodeEssai(DecisionPeriodeEssai decisionPeriodeEssai) { this.decisionPeriodeEssai = decisionPeriodeEssai; }
+    public LocalDate getDateEvaluationEssai() { return dateEvaluationEssai; }
+    public void setDateEvaluationEssai(LocalDate dateEvaluationEssai) { this.dateEvaluationEssai = dateEvaluationEssai; }
+    public Long getEvaluateurId() { return evaluateurId; }
+    public void setEvaluateurId(Long evaluateurId) { this.evaluateurId = evaluateurId; }
+    public String getCommentaireEvaluation() { return commentaireEvaluation; }
+    public void setCommentaireEvaluation(String commentaireEvaluation) { this.commentaireEvaluation = commentaireEvaluation; }
 }

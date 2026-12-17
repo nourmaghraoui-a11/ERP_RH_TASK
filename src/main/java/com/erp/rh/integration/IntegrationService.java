@@ -142,6 +142,41 @@ public class IntegrationService {
         );
     }
 
+    public ParcoursIntegration evaluerPeriodeEssai(Long parcoursId,
+                                                     EvaluationPeriodeEssaiRequest req,
+                                                     Long evaluateurId) {
+        ParcoursIntegration parcours = trouver(parcoursId);
+        if (parcours.getStatut() != StatutIntegration.EN_COURS) {
+            throw new BusinessException("Seul un parcours EN_COURS peut faire l'objet d'une évaluation de période d'essai.");
+        }
+        if (evaluateurId != null && evaluateurId.equals(parcours.getEmployeId())) {
+            throw new BusinessException("Un employé ne peut pas évaluer sa propre période d'essai.");
+        }
+
+        if (req.decision() == DecisionPeriodeEssai.VALIDEE) {
+            long restantes = tacheRepo.countByParcoursIdAndObligatoireTrueAndStatutNot(parcoursId, StatutTache.TERMINEE);
+            if (restantes > 0) {
+                throw new BusinessException("Impossible de valider la période d'essai : il reste "
+                        + restantes + " tâche(s) obligatoire(s) non terminée(s).");
+            }
+            parcours.setStatut(StatutIntegration.TERMINE);
+            employeService.changerStatut(parcours.getEmployeId(), StatutEmploye.ACTIF);
+        } else {
+            if (req.commentaire() == null || req.commentaire().isBlank()) {
+                throw new BusinessException("Un commentaire est obligatoire en cas de non-validation de la période d'essai.");
+            }
+            parcours.setStatut(StatutIntegration.NON_CONFIRME);
+            employeService.changerStatut(parcours.getEmployeId(), StatutEmploye.INACTIF);
+        }
+
+        parcours.setDecisionPeriodeEssai(req.decision());
+        parcours.setDateEvaluationEssai(LocalDate.now());
+        parcours.setEvaluateurId(evaluateurId);
+        parcours.setCommentaireEvaluation(req.commentaire());
+        parcours.setDateFinReelle(LocalDate.now());
+        return parcours;
+    }
+
     public ParcoursIntegration terminer(Long parcoursId, String commentaire) {
         ParcoursIntegration parcours = trouver(parcoursId);
         if (parcours.getStatut() != StatutIntegration.EN_COURS) {
