@@ -317,6 +317,10 @@ public class RecrutementService {
         }
 
         OffreEmploi offre = trouverOffre(candidature.getOffreId());
+        if (offre.getStatut() != StatutOffre.PUBLIEE) {
+            throw new BusinessException("L'embauche est impossible : l'offre n'est pas PUBLIEE (statut actuel : "
+                    + offre.getStatut() + ").");
+        }
         Candidat candidat = trouverCandidat(candidature.getCandidatId());
 
         String emailPro = (req.emailProfessionnel() != null && !req.emailProfessionnel().isBlank())

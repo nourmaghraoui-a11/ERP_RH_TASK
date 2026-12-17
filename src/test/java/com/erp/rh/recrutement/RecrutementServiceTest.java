@@ -129,6 +129,34 @@ class RecrutementServiceTest {
     }
 
     @Test
+    void embaucher_offreNonPubliee_leveBusinessExceptionSansCreerEmploye() {
+        Candidature candidature = new Candidature();
+        candidature.setOffreId(1L);
+        candidature.setCandidatId(5L);
+        candidature.setStatut(StatutCandidature.CONTRAT_SIGNE);
+
+        when(candidatureRepo.findById(10L)).thenReturn(Optional.of(candidature));
+
+        EmbaucheRequest req = new EmbaucheRequest(
+                LocalDate.of(2027, 1, 4), null, null, RoleEmploye.EMPLOYE, false, null, null);
+
+        for (StatutOffre statutInvalide : new StatutOffre[]{
+                StatutOffre.BROUILLON, StatutOffre.SOUMISE, StatutOffre.APPROUVEE,
+                StatutOffre.REJETEE, StatutOffre.SUSPENDUE, StatutOffre.POURVUE, StatutOffre.FERMEE
+        }) {
+            OffreEmploi offre = new OffreEmploi();
+            offre.setStatut(statutInvalide);
+            when(offreRepo.findById(1L)).thenReturn(Optional.of(offre));
+
+            assertThrows(BusinessException.class, () -> service.embaucher(10L, req));
+        }
+
+        verify(employeService, never()).creer(any());
+        verify(dossierService, never()).creer(any());
+        verify(integrationService, never()).demarrer(any());
+    }
+
+    @Test
     void embaucher_creeEmployeDossierIntegrationEtPourvoitOffre() {
         Candidature candidature = new Candidature();
         candidature.setOffreId(1L);
